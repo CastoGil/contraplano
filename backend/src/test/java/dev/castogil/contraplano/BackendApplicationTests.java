@@ -17,7 +17,10 @@ import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
+import dev.castogil.contraplano.revision.RevisionPlano;
+import dev.castogil.contraplano.revision.RevisionPlanoRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 @SpringBootTest
 class BackendApplicationTests {
     static final String RUTA = "/api/revisiones/PB-01-R1/observaciones";
@@ -26,7 +29,21 @@ class BackendApplicationTests {
     @Autowired WebApplicationContext contexto;
     @Autowired ObjectMapper json;
     MockMvc api;
+        @Autowired
+private RevisionPlanoRepository revisiones;
 
+@BeforeEach
+void prepararRevision() {
+    if (!revisiones.existsById("PB-01-R1")) {
+        revisiones.saveAndFlush(
+            new RevisionPlano(
+                "PB-01-R1",
+                "Planta baja",
+                "Obra de prueba"
+            )
+        );
+    }
+}
     @BeforeEach
     void preparar() {
         api = MockMvcBuilders.webAppContextSetup(contexto).build();
