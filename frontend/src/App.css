@@ -327,3 +327,71 @@ input[type=file], textarea { width: 100%; }
     transition: none;
   }
 }
+
+.selector-revision {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 22px;
+  margin-bottom: 20px;
+  background: #142b35;
+  border: 1px solid #28434e;
+  border-radius: 12px;
+  color: #fff;
+}
+
+.revision-etiqueta {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #75c9be;
+}
+
+.selector-revision h3 {
+  font-size: 20px;
+  margin: 6px 0;
+}
+
+.selector-revision p {
+  font-size: 13px;
+  color: #b5c8d1;
+  margin: 4px 0;
+}
+
+.revision-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.revision-control label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b5c8d1;
+}
+
+.revision-control select {
+  padding: 12px;
+  border: 1px solid #47616b;
+  border-radius: 7px;
+  background: #203d49;
+  color: white;
+  font: inherit;
+  width: 100%;
+  cursor: pointer;
+}
+
+.revision-control select:focus-visible {
+  outline: 2px solid #75c9be;
+  outline-offset: 2px;
+}
+
+.revision-control select:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}

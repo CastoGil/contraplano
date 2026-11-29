@@ -2,6 +2,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import "./App.css";
 import Dashboard from "./components/Dashboard";
 import VisorPlano from "./components/VisorPlano";
+import SelectorRevision from "./components/SelectorRevision";
 type Punto = {
   x: number;
   y: number;
@@ -25,10 +26,10 @@ type Observacion = Punto & {
   descripcion: string;
 };
 
-const REVISION = "PB-01-R1";
-const RUTA = `/api/revisiones/${REVISION}/observaciones`;
-
 function App() {
+  const [revision, setRevision] = useState("PB-01-R1");
+
+  const RUTA = `/api/revisiones/${revision}/observaciones`;
   const [punto, setPunto] = useState<Punto | null>(null);
   const [descripcion, setDescripcion] = useState("");
   const [observaciones, setObservaciones] = useState<Observacion[]>([]);
@@ -51,6 +52,31 @@ function App() {
       (!filtroEstado || o.estado === filtroEstado) &&
       (!filtroPrioridad || o.prioridad === filtroPrioridad),
   );
+
+  function cambiarRevision(nuevaRevision: string) {
+    if (guardando || nuevaRevision === revision) return;
+
+    if (punto || descripcion.trim() || foto || seleccion) {
+      const confirmar = window.confirm(
+        "Al cambiar de revision se descartaran los cambios no guardados. Continuar?",
+      );
+
+      if (!confirmar) return;
+    }
+
+    setCarga("pendiente");
+    setObservaciones([]);
+    setSeleccion(null);
+    setPunto(null);
+    setDescripcion("");
+    setFoto(null);
+    setFiltroEstado("");
+    setFiltroPrioridad("");
+    setAviso("");
+    setErrorGuardado("");
+    setErrorEdicion("");
+    setRevision(nuevaRevision);
+  }
 
   function abrir(observacion: Observacion) {
     setSeleccion(observacion);
@@ -125,7 +151,7 @@ function App() {
 
     void cargar();
     return () => controlador.abort();
-  }, [intento]);
+  }, [RUTA, intento]);
 
   async function registrarObservacion(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -185,13 +211,17 @@ function App() {
         <div className="identidad">Contraplano</div>
         <div className="titulo">
           <div>
-            <p className="referencia">Obra de práctica</p>
-            <h1>Planta baja</h1>
+            <p className="referencia">Gestión de proyectos</p>
+            <h1>Seguimiento de planos</h1>
           </div>
-          <span className="revision">Revisión {REVISION}</span>
+          <span className="revision">Revisión {revision}</span>
         </div>
       </header>
-
+      <SelectorRevision
+        revision={revision}
+        onCambiar={cambiarRevision}
+        deshabilitado={guardando}
+      />
       {carga === "lista" && <Dashboard observaciones={observaciones} />}
 
       <div className="espacio-trabajo">
@@ -237,10 +267,11 @@ function App() {
             </label>
           </div>
           <VisorPlano
+            key={revision}
             observaciones={visibles}
             punto={punto}
             seleccion={seleccion}
-            guardando={guardando}
+            guardando={guardando || carga !== "lista"}
             onSeleccionarPunto={(nuevoPunto) => {
               setSeleccion(null);
               setAviso("");
@@ -380,7 +411,11 @@ function App() {
           <div hidden={!!seleccion}>
             <h2>Nueva observación</h2>
             {!punto && <p>Elegí su ubicación en el plano.</p>}
-            <form hidden={!punto} onSubmit={registrarObservacion}>
+            <form
+              key={revision}
+              hidden={!punto}
+              onSubmit={registrarObservacion}
+            >
               {punto && (
                 <fieldset disabled={guardando}>
                   <legend>Ubicación en el plano</legend>
