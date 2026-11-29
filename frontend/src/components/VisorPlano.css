@@ -1,0 +1,162 @@
+
+.visor-profesional {
+  min-width: 0;
+  border: 1px solid #c5d1d0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+
+.visor-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px;
+  background: #142b35;
+  color: white;
+}
+
+.visor-cabecera h2 {
+  margin: 0 0 4px;
+}
+
+.visor-cabecera span {
+  font-size: 13px;
+  color: #b5c8d1;
+}
+
+.visor-zoom {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #203d49;
+  font-weight: 700;
+}
+
+.visor-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  background: #f8fafb;
+  border-bottom: 1px solid #c5d1d0;
+}
+
+.visor-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.visor-grupo button {
+  padding: 8px 12px;
+  border: 1px solid #c5d1d0;
+  border-radius: 6px;
+  background: white;
+  color: #142b35;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.visor-grupo button[aria-pressed="true"] {
+  background: #125b61;
+  border-color: #125b61;
+  color: white;
+}
+
+.visor-grupo button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.visor-viewport {
+  width: 100%;
+  height: clamp(280px, 45vw, 520px);
+  overflow: auto;
+  background: #edf3f3;
+  scrollbar-width: thin;
+}
+
+.visor-lienzo {
+  position: relative;
+  min-width: 100%;
+}
+
+.visor-viewport .plano {
+  box-shadow: none;
+}
+
+.visor-viewport.navegar,
+.visor-viewport.navegar .plano {
+  cursor: grab;
+  touch-action: none;
+}
+
+.visor-viewport.arrastrando,
+.visor-viewport.arrastrando .plano {
+  cursor: grabbing;
+}
+
+.visor-viewport.marcar .plano {
+  cursor: crosshair;
+}
+
+.visor-profesional .marca {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+  box-shadow: 0 2px 8px #0003;
+}
+
+.visor-profesional .prioridad-alta {
+  background: #dc2626;
+}
+
+.visor-profesional .prioridad-media {
+  background: #a16207;
+}
+
+.visor-profesional .prioridad-baja {
+  background: #15803d;
+}
+
+.visor-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px;
+  font-size: 13px;
+  border-top: 1px solid #c5d1d0;
+}
+
+.visor-leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.visor-leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.punto-alta {
+  background: #dc2626;
+}
+
+.punto-media {
+  background: #a16207;
+}
+
+.punto-baja {
+  background: #15803d;
+}
+
+#ayuda-visor {
+  padding: 0 14px 12px;
+  margin: 0;
+  font-size: 12px;
+  color: #4e666d;
+}

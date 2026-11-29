@@ -1,6 +1,7 @@
-import { useEffect, useState, type MouseEvent, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import "./App.css";
 import Dashboard from "./components/Dashboard";
+import VisorPlano from "./components/VisorPlano";
 type Punto = {
   x: number;
   y: number;
@@ -126,23 +127,6 @@ function App() {
     return () => controlador.abort();
   }, [intento]);
 
-  function seleccionarPunto(evento: MouseEvent<HTMLButtonElement>) {
-    setSeleccion(null);
-    setAviso("");
-    const plano = evento.currentTarget.getBoundingClientRect();
-
-    // El teclado permite empezar desde el centro y ajustar los porcentajes.
-    if (evento.detail === 0) {
-      setPunto({ x: 0.5, y: 0.5 });
-      return;
-    }
-
-    setPunto({
-      x: (evento.clientX - plano.left) / plano.width,
-      y: (evento.clientY - plano.top) / plano.height,
-    });
-  }
-
   async function registrarObservacion(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     const formulario = evento.currentTarget;
@@ -252,48 +236,18 @@ function App() {
               </select>
             </label>
           </div>
-          <div className="contenedor-plano">
-            <button
-              className="plano"
-              disabled={guardando}
-              type="button"
-              onClick={seleccionarPunto}
-              aria-label="Seleccionar ubicación en planta baja"
-              aria-describedby="ayuda-plano"
-            >
-              <img src="/planta-baja.svg" alt="" draggable={false} />
-            </button>
-            {visibles.map((observacion) => (
-              <button
-                type="button"
-                aria-label={`Abrir observación ${observacion.id}`}
-                aria-pressed={seleccion?.id === observacion.id}
-                disabled={guardando}
-                onClick={() => abrir(observacion)}
-                key={observacion.id}
-                className={`marca ${observacion.estado}`}
-                style={{
-                  left: `${observacion.x * 100}%`,
-                  top: `${observacion.y * 100}%`,
-                }}
-              >
-                {observacion.id}
-              </button>
-            ))}
-
-            {punto && !seleccion && (
-              <span
-                className="marca borrador"
-                style={{ left: `${punto.x * 100}%`, top: `${punto.y * 100}%` }}
-              >
-                +
-              </span>
-            )}
-          </div>
-          <p id="ayuda-plano">
-            Seleccioná una marca para ver su detalle o un punto libre para
-            registrar una observación.
-          </p>
+          <VisorPlano
+            observaciones={visibles}
+            punto={punto}
+            seleccion={seleccion}
+            guardando={guardando}
+            onSeleccionarPunto={(nuevoPunto) => {
+              setSeleccion(null);
+              setAviso("");
+              setPunto(nuevoPunto);
+            }}
+            onAbrirObservacion={abrir}
+          />
           <div className="listado">
             <h2>
               Observaciones
