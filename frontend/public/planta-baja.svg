@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 800 480"
+     role="img"
+     aria-labelledby="titulo">
+  <title id="titulo">Planta baja con estar, cocina y una abertura entre ambos ambientes</title>
+
+  <defs>
+    <pattern id="cuadricula" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 H 0 V 20" fill="none" stroke="#d9e3e7" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="480" fill="#f7faf9"/>
+  <rect width="800" height="480" fill="url(#cuadricula)"/>
+
+  <!-- Muros exteriores y tabique con una abertura entre ambos ambientes -->
+  <g fill="none" stroke="#293f49" stroke-width="10" stroke-linecap="square">
+    <rect x="110" y="85" width="580" height="310"/>
+    <path d="M 460 85 V 220 M 460 295 V 395"/>
+  </g>
+
+  <!-- Hoja de la puerta y arco que representa su recorrido -->
+  <path d="M 460 295 H 385" fill="none" stroke="#647e88" stroke-width="3"/>
+  <path d="M 385 295 A 75 75 0 0 1 460 220"
+        fill="none" stroke="#647e88" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <g fill="#405762" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="272" y="190" font-size="23">Estar</text>
+    <text x="575" y="190" font-size="23">Cocina</text>
+    <text x="400" y="445" font-size="16">Planta baja · Esquema de práctica</text>
+  </g>
+</svg>

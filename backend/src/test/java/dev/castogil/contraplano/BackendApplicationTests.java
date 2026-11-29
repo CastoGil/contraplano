@@ -1,0 +1,94 @@
+package dev.castogil.contraplano;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+class BackendApplicationTests {
+    static final String RUTA = "/api/revisiones/PB-01-R1/observaciones";
+    static final String DATOS = "{\"x\":0.52,\"y\":0.51,\"descripcion\":\"Verificar abertura\"}";
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired ObjectMapper json;
+    MockMvc api;
+
+    @BeforeEach
+    void preparar() {
+        api = MockMvcBuilders.webAppContextSetup(contexto).build();
+    }
+
+    @Test
+    void conservaElContratoSinFoto() throws Exception {
+        var resultado = api.perform(post(RUTA).contentType("application/json").content(DATOS))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tieneFoto").value(false))
+                .andExpect(jsonPath("$.revision").value("PB-01-R1")).andReturn();
+        long id = json.readTree(resultado.getResponse().getContentAsByteArray()).get("id").asLong();
+        api.perform(get(RUTA + "/" + id + "/foto")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void guardaLaFotoYLaRecuperaPorId() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(12, 8, BufferedImage.TYPE_INT_RGB), "jpeg", bytes);
+        var resultado = api.perform(multipart(RUTA).file(datos()).file("foto", bytes.toByteArray()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tieneFoto").value(true))
+                .andReturn();
+        long id = json.readTree(resultado.getResponse().getContentAsByteArray()).get("id").asLong();
+        api.perform(get(RUTA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].tieneFoto").value(true));
+        var foto = api.perform(get(RUTA + "/" + id + "/foto")).andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg")).andReturn().getResponse();
+        var imagen = ImageIO.read(new java.io.ByteArrayInputStream(foto.getContentAsByteArray()));
+        assertEquals(12, imagen.getWidth());
+        assertEquals(8, imagen.getHeight());
+    }
+
+    @Test
+    void rechazaUnaFotoInvalidaSinCrearLaObservacion() throws Exception {
+        var antes = api.perform(get(RUTA)).andReturn().getResponse().getContentAsString();
+        api.perform(multipart(RUTA).file(datos()).file("foto", new byte[]{1, 2, 3}))
+                .andExpect(status().isBadRequest());
+        api.perform(get(RUTA)).andExpect(content().string(antes));
+    }
+
+    @Test
+    void guardaSeguimientoYRechazaUnaEdicionDesactualizada() throws Exception {
+        var resultado = api.perform(post(RUTA).contentType("application/json").content(DATOS))
+                .andExpect(jsonPath("$.estado").value("ABIERTA"))
+                .andExpect(jsonPath("$.prioridad").value("MEDIA"))
+                .andReturn();
+        var creada = json.readTree(resultado.getResponse().getContentAsByteArray());
+        long id = creada.get("id").asLong();
+        String cambios = """
+                {"estado":"EN_CURSO","prioridad":"ALTA","responsable":"  Ana  ","version":%d}
+                """.formatted(creada.get("version").asLong());
+        String ruta = RUTA + "/" + id + "/seguimiento";
+        api.perform(put(ruta).contentType("application/json").content(cambios))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.responsable").value("Ana"));
+        api.perform(get(RUTA)).andExpect(jsonPath("$[?(@.id == " + id + ")].estado").value("EN_CURSO"));
+        api.perform(put(ruta).contentType("application/json").content(cambios))
+                .andExpect(status().isConflict());
+        api.perform(put(ruta).contentType("application/json").content(cambios.replace("EN_CURSO", "INVALIDO")))
+                .andExpect(status().isBadRequest());
+    }
+
+    private MockMultipartFile datos() {
+        return new MockMultipartFile("datos", "", "application/json", DATOS.getBytes(StandardCharsets.UTF_8));
+    }
+}
