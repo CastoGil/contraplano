@@ -1,4 +1,3 @@
-
 package dev.castogil.contraplano.observacion;
 
 import dev.castogil.contraplano.revision.RevisionPlanoRepository;
@@ -47,21 +46,21 @@ public class ObservacionController {
         return repositorio
                 .findByRevisionOrderByIdAsc(revision);
     }
-
+    @Transactional
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public Observacion crear(
             @PathVariable String revision,
             @Valid @RequestBody CrearObservacion datos
     ) {
-        validarRevision(revision);
+       bloquearRevision(revision);
 
         Observacion observacion =
                 new Observacion(revision, datos);
 
         return repositorio.save(observacion);
     }
-
+    @Transactional
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public Observacion crearConFoto(
@@ -69,7 +68,7 @@ public class ObservacionController {
             @Valid @RequestPart("datos") CrearObservacion datos,
             @RequestPart("foto") MultipartFile archivo
     ) {
-        validarRevision(revision);
+        bloquearRevision(revision);
 
         Observacion observacion =
                 new Observacion(revision, datos);
@@ -135,4 +134,13 @@ public class ObservacionController {
                         )
                 );
     }
+    private void bloquearRevision(String revision) {
+    revisiones.bloquearPorCodigo(revision)
+            .orElseThrow(() ->
+                new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Revision no encontrada"
+                )
+            );
+}
 }

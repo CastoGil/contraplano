@@ -395,3 +395,89 @@ input[type=file], textarea { width: 100%; }
   opacity: .6;
   cursor: not-allowed;
 }
+
+.carga-plano {
+  padding: 24px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 2px dashed #a4b9be;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.carga-plano-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 14px;
+  background: #e2efee;
+  color: #125b61;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.carga-plano h2 {
+  margin: 0 0 8px;
+  color: #142b35;
+  font-size: 20px;
+}
+
+.carga-plano p {
+  color: #587079;
+  font-size: 14px;
+}
+
+.carga-plano form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 20px auto 0;
+  text-align: left;
+}
+
+.carga-plano input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #c5d1d0;
+  border-radius: 8px;
+  background: #f8fafb;
+}
+
+.carga-plano button {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #125b61;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.carga-plano button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.carga-plano small {
+  color: #587079;
+}
+
+.carga-plano [role="alert"] {
+  color: #b91c1c;
+}
+
+.archivo-seleccionado {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: #edf3f3;
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

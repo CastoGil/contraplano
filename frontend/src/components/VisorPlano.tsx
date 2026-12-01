@@ -1,17 +1,18 @@
-
-import { useRef, useState } from 'react'
-import type { MouseEvent, PointerEvent } from 'react'
-import type { Observacion, Punto } from '../types/observacion'
-import './VisorPlano.css'
+import { useRef, useState } from "react";
+import type { MouseEvent, PointerEvent } from "react";
+import type { Observacion, Punto } from "../types/observacion";
+import "./VisorPlano.css";
 
 type VisorPlanoProps = {
-  observaciones: Observacion[]
-  punto: Punto | null
-  seleccion: Observacion | null
-  guardando: boolean
-  onSeleccionarPunto: (punto: Punto) => void
-  onAbrirObservacion: (observacion: Observacion) => void
-}
+  imagenUrl: string;
+  nombrePlano: string;
+  observaciones: Observacion[];
+  punto: Punto | null;
+  seleccion: Observacion | null;
+  guardando: boolean;
+  onSeleccionarPunto: (punto: Punto) => void;
+  onAbrirObservacion: (observacion: Observacion) => void;
+};
 
 export default function VisorPlano({
   observaciones,
@@ -20,12 +21,14 @@ export default function VisorPlano({
   guardando,
   onSeleccionarPunto,
   onAbrirObservacion,
+  imagenUrl,
+  nombrePlano,
 }: VisorPlanoProps) {
-  const [zoom, setZoom] = useState(1)
-  const [modo, setModo] = useState<'navegar' | 'marcar'>('marcar')
-  const [arrastrando, setArrastrando] = useState(false)
+  const [zoom, setZoom] = useState(1);
+  const [modo, setModo] = useState<"navegar" | "marcar">("marcar");
+  const [arrastrando, setArrastrando] = useState(false);
 
-  const viewport = useRef<HTMLDivElement>(null)
+  const viewport = useRef<HTMLDivElement>(null);
 
   const arrastre = useRef({
     activo: false,
@@ -33,29 +36,27 @@ export default function VisorPlano({
     y: 0,
     scrollX: 0,
     scrollY: 0,
-  })
+  });
 
   function cambiarZoom(valor: number) {
-    setZoom(Math.min(3, Math.max(1, valor)))
+    setZoom(Math.min(3, Math.max(1, valor)));
   }
 
   function restablecer() {
-    setZoom(1)
+    setZoom(1);
 
     if (viewport.current) {
-      viewport.current.scrollLeft = 0
-      viewport.current.scrollTop = 0
+      viewport.current.scrollLeft = 0;
+      viewport.current.scrollTop = 0;
     }
   }
 
   function iniciarArrastre(evento: PointerEvent<HTMLDivElement>) {
-    if (modo !== 'navegar' || !viewport.current) return
-    if (evento.button !== 0 || guardando) return
+    if (modo !== "navegar" || !viewport.current) return;
+    if (evento.button !== 0 || guardando) return;
 
-    if (
-      evento.target instanceof Element &&
-      evento.target.closest('.marca')
-    ) return
+    if (evento.target instanceof Element && evento.target.closest(".marca"))
+      return;
 
     arrastre.current = {
       activo: true,
@@ -63,47 +64,41 @@ export default function VisorPlano({
       y: evento.clientY,
       scrollX: viewport.current.scrollLeft,
       scrollY: viewport.current.scrollTop,
-    }
+    };
 
-    evento.currentTarget.setPointerCapture(evento.pointerId)
-    setArrastrando(true)
+    evento.currentTarget.setPointerCapture(evento.pointerId);
+    setArrastrando(true);
   }
 
   function moverPlano(evento: PointerEvent<HTMLDivElement>) {
-    if (!arrastre.current.activo || !viewport.current) return
+    if (!arrastre.current.activo || !viewport.current) return;
 
     viewport.current.scrollLeft =
-      arrastre.current.scrollX -
-      (evento.clientX - arrastre.current.x)
+      arrastre.current.scrollX - (evento.clientX - arrastre.current.x);
 
     viewport.current.scrollTop =
-      arrastre.current.scrollY -
-      (evento.clientY - arrastre.current.y)
+      arrastre.current.scrollY - (evento.clientY - arrastre.current.y);
   }
 
   function finalizarArrastre() {
-    arrastre.current.activo = false
-    setArrastrando(false)
+    arrastre.current.activo = false;
+    setArrastrando(false);
   }
 
   function seleccionarPunto(evento: MouseEvent<HTMLButtonElement>) {
-    if (modo !== 'marcar' || guardando) return
+    if (modo !== "marcar" || guardando) return;
 
     if (evento.detail === 0) {
-      onSeleccionarPunto({ x: 0.5, y: 0.5 })
-      return
+      onSeleccionarPunto({ x: 0.5, y: 0.5 });
+      return;
     }
 
-    const rect = evento.currentTarget.getBoundingClientRect()
+    const rect = evento.currentTarget.getBoundingClientRect();
 
     onSeleccionarPunto({
-      x: Math.max(0, Math.min(1,
-        (evento.clientX - rect.left) / rect.width
-      )),
-      y: Math.max(0, Math.min(1,
-        (evento.clientY - rect.top) / rect.height
-      )),
-    })
+      x: Math.max(0, Math.min(1, (evento.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (evento.clientY - rect.top) / rect.height)),
+    });
   }
 
   return (
@@ -111,12 +106,10 @@ export default function VisorPlano({
       <div className="visor-cabecera">
         <div>
           <h2>Visor de planos</h2>
-          <span>Planta baja</span>
+          <span>{nombrePlano}</span>
         </div>
 
-        <span className="visor-zoom">
-          {Math.round(zoom * 100)}%
-        </span>
+        <span className="visor-zoom">{Math.round(zoom * 100)}%</span>
       </div>
 
       <div className="visor-herramientas">
@@ -124,8 +117,8 @@ export default function VisorPlano({
           <button
             type="button"
             disabled={guardando}
-            aria-pressed={modo === 'navegar'}
-            onClick={() => setModo('navegar')}
+            aria-pressed={modo === "navegar"}
+            onClick={() => setModo("navegar")}
           >
             Navegar
           </button>
@@ -133,8 +126,8 @@ export default function VisorPlano({
           <button
             type="button"
             disabled={guardando}
-            aria-pressed={modo === 'marcar'}
-            onClick={() => setModo('marcar')}
+            aria-pressed={modo === "marcar"}
+            onClick={() => setModo("marcar")}
           >
             + Observación
           </button>
@@ -159,10 +152,7 @@ export default function VisorPlano({
             +
           </button>
 
-          <button
-            type="button"
-            onClick={restablecer}
-          >
+          <button type="button" onClick={restablecer}>
             Restablecer
           </button>
         </div>
@@ -170,17 +160,14 @@ export default function VisorPlano({
 
       <div
         ref={viewport}
-        className={`visor-viewport ${modo} ${arrastrando ? 'arrastrando' : ''}`}
+        className={`visor-viewport ${modo} ${arrastrando ? "arrastrando" : ""}`}
         onPointerDown={iniciarArrastre}
         onPointerMove={moverPlano}
         onPointerUp={finalizarArrastre}
         onPointerCancel={finalizarArrastre}
         onLostPointerCapture={finalizarArrastre}
       >
-        <div
-          className="visor-lienzo"
-          style={{ width: `${zoom * 100}%` }}
-        >
+        <div className="visor-lienzo" style={{ width: `${zoom * 100}%` }}>
           <button
             type="button"
             className="plano"
@@ -190,13 +177,13 @@ export default function VisorPlano({
             aria-describedby="ayuda-visor"
           >
             <img
-              src="/planta-baja.svg"
-              alt=""
+              src={imagenUrl}
+              alt={`Plano arquitectónico: ${nombrePlano}`}
               draggable={false}
             />
           </button>
 
-          {observaciones.map(observacion => (
+          {observaciones.map((observacion) => (
             <button
               key={observacion.id}
               type="button"
@@ -229,16 +216,22 @@ export default function VisorPlano({
       </div>
 
       <div className="visor-leyenda">
-        <span><i className="punto-alta" /> Alta</span>
-        <span><i className="punto-media" /> Media</span>
-        <span><i className="punto-baja" /> Baja</span>
+        <span>
+          <i className="punto-alta" /> Alta
+        </span>
+        <span>
+          <i className="punto-media" /> Media
+        </span>
+        <span>
+          <i className="punto-baja" /> Baja
+        </span>
       </div>
 
       <p id="ayuda-visor">
-        {modo === 'navegar'
-          ? 'Arrastrá el plano para desplazarte.'
-          : 'Seleccioná un punto libre para registrar una observación.'}
+        {modo === "navegar"
+          ? "Arrastrá el plano para desplazarte."
+          : "Seleccioná un punto libre para registrar una observación."}
       </p>
     </section>
-  )
+  );
 }

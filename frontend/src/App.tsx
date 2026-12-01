@@ -3,33 +3,22 @@ import "./App.css";
 import Dashboard from "./components/Dashboard";
 import VisorPlano from "./components/VisorPlano";
 import SelectorRevision from "./components/SelectorRevision";
-type Punto = {
-  x: number;
-  y: number;
-};
-
-const estados = {
-  ABIERTA: "Abierta",
-  EN_CURSO: "En curso",
-  RESUELTA: "Resuelta",
-} as const;
-const prioridades = { BAJA: "Baja", MEDIA: "Media", ALTA: "Alta" } as const;
-
-type Observacion = Punto & {
-  estado: keyof typeof estados;
-  prioridad: keyof typeof prioridades;
-  responsable: string | null;
-  version: number;
-  id: number;
-  tieneFoto: boolean;
-  revision: string;
-  descripcion: string;
-};
+import CargarPlano, { type PlanoInfo } from "./components/CargarPlano";
+import { estados, prioridades, type Punto, type Observacion } from "./types/observacion";
 
 function App() {
   const [revision, setRevision] = useState("PB-01-R1");
 
   const RUTA = `/api/revisiones/${revision}/observaciones`;
+  const [plano, setPlano] = useState<PlanoInfo | null>(null);
+
+  const [cargaPlano, setCargaPlano] = useState<
+    "pendiente" | "lista" | "sin-plano" | "error"
+  >("pendiente");
+
+  const [subiendoPlano, setSubiendoPlano] = useState(false);
+
+  const RUTA_PLANO = `/api/revisiones/${revision}/plano`;
   const [punto, setPunto] = useState<Punto | null>(null);
   const [descripcion, setDescripcion] = useState("");
   const [observaciones, setObservaciones] = useState<Observacion[]>([]);
@@ -54,7 +43,7 @@ function App() {
   );
 
   function cambiarRevision(nuevaRevision: string) {
-    if (guardando || nuevaRevision === revision) return;
+    if (guardando || subiendoPlano || nuevaRevision === revision) return;
 
     if (punto || descripcion.trim() || foto || seleccion) {
       const confirmar = window.confirm(
@@ -75,6 +64,8 @@ function App() {
     setAviso("");
     setErrorGuardado("");
     setErrorEdicion("");
+    setPlano(null);
+    setCargaPlano("pendiente");
     setRevision(nuevaRevision);
   }
 
@@ -153,11 +144,46 @@ function App() {
     return () => controlador.abort();
   }, [RUTA, intento]);
 
+  useEffect(() => {
+    const controlador = new AbortController();
+    async function consultarPlano() {
+      try {
+        const respuesta = await fetch(RUTA_PLANO, {
+          signal: controlador.signal,
+          cache: "no-store",
+        });
+        if (controlador.signal.aborted) return;
+        if (respuesta.status === 404) {
+          setPlano(null);
+          setCargaPlano("sin-plano");
+          return;
+        }
+        if (!respuesta.ok) throw new Error("Consulta de plano fallida");
+        const datos: PlanoInfo = await respuesta.json();
+        if (!controlador.signal.aborted) {
+          setPlano(datos);
+          setCargaPlano("lista");
+        }
+      } catch {
+        if (!controlador.signal.aborted) {
+          setPlano(null);
+          setCargaPlano("error");
+        }
+      }
+    }
+    void consultarPlano();
+    return () => controlador.abort();
+  }, [RUTA_PLANO]);
+
+  const planoDisponible =
+    (cargaPlano === "lista" && plano?.revision === revision) ||
+    (cargaPlano === "sin-plano" && carga === "lista" && observaciones.length > 0);
+
   async function registrarObservacion(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     const formulario = evento.currentTarget;
     const texto = descripcion.trim();
-    if (!punto || !texto || guardando || carga !== "lista") return;
+    if (!punto || !texto || guardando || subiendoPlano || !planoDisponible || carga !== "lista") return;
 
     if (foto && foto.size > 3 * 1024 * 1024) {
       setErrorGuardado("Elegí un JPEG de hasta 3 MB.");
@@ -220,7 +246,7 @@ function App() {
       <SelectorRevision
         revision={revision}
         onCambiar={cambiarRevision}
-        deshabilitado={guardando}
+        deshabilitado={guardando || subiendoPlano}
       />
       {carga === "lista" && <Dashboard observaciones={observaciones} />}
 
@@ -266,19 +292,41 @@ function App() {
               </select>
             </label>
           </div>
-          <VisorPlano
-            key={revision}
-            observaciones={visibles}
-            punto={punto}
-            seleccion={seleccion}
-            guardando={guardando || carga !== "lista"}
-            onSeleccionarPunto={(nuevoPunto) => {
-              setSeleccion(null);
-              setAviso("");
-              setPunto(nuevoPunto);
-            }}
-            onAbrirObservacion={abrir}
-          />
+          {cargaPlano === "pendiente" && (
+            <p role="status">Cargando plano...</p>
+          )}
+          {cargaPlano === "error" && (
+            <p role="alert">No se pudo recuperar el plano. Recargá la página.</p>
+          )}
+          {cargaPlano === "sin-plano" && carga === "lista" && observaciones.length === 0 && (
+            <CargarPlano
+              key={revision}
+              revision={revision}
+              deshabilitado={guardando}
+              onCargando={setSubiendoPlano}
+              onCargado={(nuevoPlano) => {
+                setPlano(nuevoPlano);
+                setCargaPlano("lista");
+              }}
+            />
+          )}
+          {planoDisponible && (
+            <VisorPlano
+              key={revision}
+              imagenUrl={plano ? `${RUTA_PLANO}/contenido` : "/planta-baja.svg"}
+              nombrePlano={plano?.nombreArchivo ?? "Planta baja - Plano de práctica"}
+              observaciones={visibles}
+              punto={punto}
+              seleccion={seleccion}
+              guardando={guardando || subiendoPlano || carga !== "lista"}
+              onSeleccionarPunto={(nuevoPunto) => {
+                setSeleccion(null);
+                setAviso("");
+                setPunto(nuevoPunto);
+              }}
+              onAbrirObservacion={abrir}
+            />
+          )}
           <div className="listado">
             <h2>
               Observaciones
@@ -410,10 +458,11 @@ function App() {
           )}
           <div hidden={!!seleccion}>
             <h2>Nueva observación</h2>
-            {!punto && <p>Elegí su ubicación en el plano.</p>}
+            {!planoDisponible && <p>Primero debe estar disponible el plano de esta revisión.</p>}
+            {planoDisponible && !punto && <p>Elegí su ubicación en el plano.</p>}
             <form
               key={revision}
-              hidden={!punto}
+              hidden={!punto || !planoDisponible}
               onSubmit={registrarObservacion}
             >
               {punto && (
@@ -469,6 +518,8 @@ function App() {
                 disabled={
                   carga !== "lista" ||
                   guardando ||
+                  subiendoPlano ||
+                  !planoDisponible ||
                   !punto ||
                   !descripcion.trim()
                 }
