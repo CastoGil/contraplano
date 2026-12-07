@@ -94,9 +94,7 @@ export default function Acceso() {
     <div className="contenido">
       <div hidden={vista === 'equipo'}><App sesion={sesion} planos={vista === 'planos'} /></div>
       {vista === 'equipo' && <main><header className="cabecera"><h1>Equipo</h1><p>Administrá las cuentas de acceso al proyecto.</p></header>
-        <div className="equipo-grid"><section className="directorio"><h2>Integrantes <small>{sesion.equipo.length}</small></h2>
-          <ul>{sesion.equipo.map(nombre => <li key={nombre}><span aria-hidden="true">{nombre.slice(0, 1).toUpperCase()}</span>{nombre}{nombre === sesion.usuario && <small>Vos</small>}</li>)}</ul>
-        </section><Equipo sesion={sesion} actualizar={async()=>setSesion(await leerSesion())}/></div>
+        <Equipo sesion={sesion} actualizar={async()=>setSesion(await leerSesion())}/>
       </main>}
     </div></div>
   if (!sesion) return <main className="acceso"><p>Contraplano</p><p role="status">{error || "Cargando acceso…"}</p></main>

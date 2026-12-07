@@ -59,9 +59,24 @@ public class GestionEquipo implements ApplicationRunner {
 
     @Transactional
     public void cambiarClave(String usuario, String clave) {
-        var cuenta = cuentas.findById(usuario).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (administra(cuenta.getUsuario())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        cuenta.cambiarClave(hash(clave));
+        integrante(usuario).cambiarClave(hash(clave));
+    }
+
+    @Transactional
+    public void editar(String usuario, String nombre, String rol) {
+        integrante(usuario).editar(nombre.strip(), rol);
+    }
+
+    @Transactional
+    public void retirar(String usuario) {
+        integrante(usuario).retirar();
+    }
+
+    private Cuenta integrante(String usuario) {
+        var cuenta = em.find(Cuenta.class, usuario, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (cuenta == null || cuenta.retirada()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (administra(cuenta.getUsuario())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return cuenta;
     }
 
     private String hash(String clave) {

@@ -38,7 +38,7 @@ public class Seguridad {
 
     @Bean UserDetailsService usuarios(Cuentas cuentas, GestionEquipo gestion) {
         return nombre -> {
-            Cuenta cuenta = cuentas.findById(nombre).orElseThrow(() -> new UsernameNotFoundException("Cuenta desconocida"));
+            Cuenta cuenta = cuentas.findByUsuarioAndRetiradaFalse(nombre).orElseThrow(() -> new UsernameNotFoundException("Cuenta desconocida"));
             var permisos = new java.util.ArrayList<String>();
             permisos.add("ROLE_" + cuenta.rol());
             if (gestion.administra(cuenta.getUsuario())) permisos.add("ADMIN_EQUIPO");

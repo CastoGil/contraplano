@@ -177,6 +177,26 @@ void prepararRevision() {
         assertFalse(equipo.pendiente());
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void alQuitarUnIntegranteConservaSuAutoriaYProtegeAlTitular() throws Exception {
+        equipo.crear("Arquitecta", "fixture-admin-123", "ARQUITECTA");
+        equipo.run(null);
+        equipo.crear("Alicia", "fixture-clave-123", "ENCARGADO");
+        var titular = user("Arquitecta").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ADMIN_EQUIPO"));
+        var creada = api.perform(post(RUTA).with(user("Alicia").roles("ENCARGADO"))
+                .contentType("application/json").content(DATOS)).andExpect(status().isCreated()).andReturn();
+        long id = json.readTree(creada.getResponse().getContentAsByteArray()).get("id").asLong();
+        api.perform(delete("/api/equipo/Alicia")).andExpect(status().isForbidden());
+        api.perform(delete("/api/equipo/Arquitecta").with(titular)).andExpect(status().isForbidden());
+        api.perform(delete("/api/equipo/Alicia").with(titular)).andExpect(status().isNoContent());
+        assertTrue(cuentas.findByUsuarioAndRetiradaFalse("Alicia").isEmpty());
+        api.perform(get(RUTA + "/" + id + "/historial")).andExpect(jsonPath("$[0].autor").value("Alicia"));
+        api.perform(post("/api/equipo").with(titular).contentType("application/json")
+                .content("{\"usuario\":\"Alicia\",\"rol\":\"ENCARGADO\",\"clave\":\"fixture-clave-123\"}"))
+                .andExpect(status().isConflict());
+    }
+
     private MockMultipartFile datos() {
         return new MockMultipartFile("datos", "", "application/json", DATOS.getBytes(StandardCharsets.UTF_8));
     }

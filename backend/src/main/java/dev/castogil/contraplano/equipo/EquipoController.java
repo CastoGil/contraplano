@@ -38,6 +38,25 @@ public class EquipoController {
     @PutMapping("/equipo/{usuario}/clave") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cambiar(@PathVariable String usuario, @RequestBody Clave datos) {
         gestion.cambiarClave(usuario, datos.clave());
+        revocarSesiones(usuario);
+    }
+
+    public record Edicion(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=100) String nombre,
+            @NotNull @Pattern(regexp="ARQUITECTA|ENCARGADO") String rol) {}
+
+    @PutMapping("/equipo/{usuario}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void editar(@PathVariable String usuario, @Valid @RequestBody Edicion datos) {
+        gestion.editar(usuario, datos.nombre(), datos.rol());
+        revocarSesiones(usuario);
+    }
+
+    @DeleteMapping("/equipo/{usuario}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirar(@PathVariable String usuario) {
+        gestion.retirar(usuario);
+        revocarSesiones(usuario);
+    }
+
+    private void revocarSesiones(String usuario) {
         for (Object principal : sesiones.getAllPrincipals()) {
             if (principal instanceof UserDetails u && u.getUsername().equalsIgnoreCase(usuario))
                 sesiones.getAllSessions(principal, false).forEach(s -> s.expireNow());

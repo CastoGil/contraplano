@@ -1,4 +1,5 @@
-export type Sesion = { usuario: string | null; arquitecta: boolean; administra: boolean; pendiente: boolean; equipo: string[]; csrf: string }
+export type Integrante = { usuario: string; nombre: string; rol: 'ARQUITECTA' | 'ENCARGADO' }
+export type Sesion = { usuario: string | null; arquitecta: boolean; administra: boolean; pendiente: boolean; equipo: string[]; integrantes: Integrante[]; csrf: string }
 let token = ''
 
 export async function leerSesion(): Promise<Sesion> {

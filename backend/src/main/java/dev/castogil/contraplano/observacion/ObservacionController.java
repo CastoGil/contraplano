@@ -108,7 +108,7 @@ public class ObservacionController {
 
         String anterior = seguimiento(observacion);
         String persona = datos.responsable() == null ? "" : datos.responsable().strip();
-        if (!persona.isEmpty() && !persona.equals(observacion.getResponsable()) && !cuentas.existsById(persona))
+        if (!persona.isEmpty() && !persona.equals(observacion.getResponsable()) && cuentas.findByUsuarioAndRetiradaFalse(persona).isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Elegí un integrante del equipo");
         observacion.actualizar(datos);
         String nuevo = seguimiento(observacion);

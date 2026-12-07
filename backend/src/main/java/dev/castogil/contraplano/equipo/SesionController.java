@@ -15,12 +15,16 @@ public class SesionController {
         this.gestion = gestion;
     }
 
-    public record Sesion(String usuario, boolean arquitecta, boolean administra, boolean pendiente, String csrf, List<String> equipo) {}
+    public record Integrante(String usuario, String nombre, String rol) {}
+    public record Sesion(String usuario, boolean arquitecta, boolean administra, boolean pendiente, String csrf, List<String> equipo, List<Integrante> integrantes) {}
     @GetMapping("/sesion")
     public Sesion sesion(Authentication auth, CsrfToken token) {
-        if (auth == null) return new Sesion(null,false,false,gestion.pendiente(),token.getToken(),List.of());
+        if (auth == null) return new Sesion(null,false,false,gestion.pendiente(),token.getToken(),List.of(),List.of());
         boolean arquitecta = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ARQUITECTA"));
-        return new Sesion(auth.getName(), arquitecta, gestion.administra(auth.getName()), false, token.getToken(),
-                cuentas.findAll().stream().map(Cuenta::getUsuario).sorted().toList());
+        var cuentasActivas = cuentas.findAllByRetiradaFalseOrderByUsuarioAsc();
+        boolean administra = gestion.administra(auth.getName());
+        return new Sesion(auth.getName(), arquitecta, administra, false, token.getToken(),
+                cuentasActivas.stream().map(Cuenta::getUsuario).toList(),
+                administra ? cuentasActivas.stream().map(c -> new Integrante(c.getUsuario(), c.nombreVisible(), c.rol())).toList() : List.of());
     }
 }
