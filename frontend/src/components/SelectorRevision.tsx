@@ -121,7 +121,8 @@ export default function SelectorRevision({
           {seleccionada?.obra ?? 'Contraplano'}
         </h3>
 
-        <p>Gestión de planos y revisiones</p>
+        <p>{seleccionada?.nombre ?? 'Seleccioná una revisión'}</p>
+        {seleccionada && <a className="abrir-visor" href="#planos">Abrir visor <span aria-hidden="true">↗</span></a>}
       </div>
 
       <div className="revision-control">

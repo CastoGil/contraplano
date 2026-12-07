@@ -3,9 +3,37 @@ import App from './App'
 import Equipo from './components/Equipo'
 import { api, leerSesion, type Sesion } from './api'
 
+import './workspace.css'
+
+type Vista = 'inicio' | 'planos' | 'equipo'
+
+function vistaActual(): Vista {
+  const hash = window.location.hash
+  if (hash === '#equipo') return 'equipo'
+  if (hash === '#planos' || (!hash && new URLSearchParams(location.search).has('revision'))) return 'planos'
+  return 'inicio'
+}
+
+function Marca() {
+  return <span className="marca-app"><i aria-hidden="true" />Contraplano</span>
+}
+
 export default function Acceso() {
   const [sesion, setSesion] = useState<Sesion | null>(null)
-  const [equipoAbierto, setEquipoAbierto] = useState(false)
+  const [destino, setDestino] = useState(vistaActual)
+  const vista = destino === 'equipo' && !sesion?.administra ? 'inicio' : destino
+  useEffect(() => {
+    function navegar() {
+      setDestino(vistaActual())
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', navegar)
+    return () => window.removeEventListener('hashchange', navegar)
+  }, [])
+  useEffect(() => {
+    const titulo = sesion?.usuario ? {inicio: 'Inicio', planos: 'Planos', equipo: 'Equipo'}[vista] : 'Acceso'
+    document.title = titulo + ' · Contraplano'
+  }, [vista, sesion?.usuario])
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   useEffect(() => {
@@ -51,13 +79,29 @@ export default function Acceso() {
       window.location.reload()
     } catch { setError('No se pudo cerrar la sesión. Reintentá.'); setOcupado(false) }
   }
-  if (sesion?.usuario) return <>
-    <div className="barra-equipo"><strong>{sesion.usuario}</strong> · {sesion.arquitecta ? 'Arquitecta' : 'Encargado'}
-      {sesion.administra && <button aria-expanded={equipoAbierto} onClick={()=>setEquipoAbierto(!equipoAbierto)}>Administrar equipo</button>}
-      <button disabled={ocupado} onClick={salir}>Cerrar sesión</button>{error && <span role="alert">{error}</span>}
-    </div>{sesion.administra && equipoAbierto && <Equipo sesion={sesion} actualizar={async()=>setSesion(await leerSesion())}/>}<App sesion={sesion}/></>
+  if (sesion?.usuario) return <div className="shell">
+    <aside className="navegacion">
+      <a href="#inicio" className="marca-link" aria-label="Contraplano, inicio"><Marca /></a>
+      <nav aria-label="Navegación principal">
+        <a href="#inicio" aria-current={vista === 'inicio' ? 'page' : undefined}>Inicio</a>
+        <a href="#planos" aria-current={vista === 'planos' ? 'page' : undefined}>Planos</a>
+        {sesion.administra && <a href="#equipo" aria-current={vista === 'equipo' ? 'page' : undefined}>Equipo</a>}
+      </nav>
+      <div className="cuenta"><strong>{sesion.usuario}</strong><small>{sesion.administra ? 'Administración' : sesion.arquitecta ? 'Arquitecta' : 'Encargado de obra'}</small>
+        <button disabled={ocupado} onClick={salir}>Cerrar sesión</button>{error && <p role="alert">{error}</p>}
+      </div>
+    </aside>
+    <div className="contenido">
+      <div hidden={vista === 'equipo'}><App sesion={sesion} planos={vista === 'planos'} /></div>
+      {vista === 'equipo' && <main><header className="cabecera"><h1>Equipo</h1><p>Administrá las cuentas de acceso al proyecto.</p></header>
+        <div className="equipo-grid"><section className="directorio"><h2>Integrantes <small>{sesion.equipo.length}</small></h2>
+          <ul>{sesion.equipo.map(nombre => <li key={nombre}><span aria-hidden="true">{nombre.slice(0, 1).toUpperCase()}</span>{nombre}{nombre === sesion.usuario && <small>Vos</small>}</li>)}</ul>
+        </section><Equipo sesion={sesion} actualizar={async()=>setSesion(await leerSesion())}/></div>
+      </main>}
+    </div></div>
   if (!sesion) return <main className="acceso"><p>Contraplano</p><p role="status">{error || "Cargando acceso…"}</p></main>
-  return <main className="acceso"><p>Contraplano</p><h1>{sesion?.pendiente ? 'Configurar proyecto' : 'Acceso a obra'}</h1>
+  return <main className="entrada"><div className="portada"><Marca /><div className="dibujo" aria-hidden="true" /></div><section className="form-acceso"><h1>{sesion?.pendiente ? 'Configurar proyecto' : 'Ingresar a la obra'}</h1>
+    {!sesion.pendiente && <p>Usá la cuenta que te asignó la persona responsable del proyecto.</p>}
     {sesion?.pendiente && <p>Creá tu cuenta de responsable. El código de activación aparece en la terminal del backend.</p>}
     <form key={String(sesion?.pendiente)} onSubmit={entrar}>
       {sesion?.pendiente && <label>Código de activación<input name="codigo" required autoComplete="off" /></label>}
@@ -66,5 +110,5 @@ export default function Acceso() {
       {sesion?.pendiente && <><label>Confirmar contraseña<input name="confirmacion" type="password" autoComplete="new-password" required /></label><small>Elegí al menos 12 caracteres y hasta 72 bytes.</small></>}
       <button className="guardar" disabled={!sesion || ocupado}>{sesion?.pendiente ? 'Crear proyecto y entrar' : 'Entrar'}</button>
       {error && <p role="alert">{error}</p>}
-    </form></main>
+    </form></section></main>
 }

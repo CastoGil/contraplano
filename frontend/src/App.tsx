@@ -9,7 +9,7 @@ import SelectorRevision from "./components/SelectorRevision";
 import CargarPlano, { type PlanoInfo } from "./components/CargarPlano";
 import { estados, prioridades, type Punto, type Observacion } from "./types/observacion";
 
-function App({sesion}: {sesion: Sesion}) {
+function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
   const [revision, setRevision] = useState("");
 
   const RUTA = `/api/revisiones/${revision}/observaciones`;
@@ -70,6 +70,7 @@ function App({sesion}: {sesion: Sesion}) {
     setPlano(null);
     setCargaPlano("pendiente");
     const url = new URL(window.location.href);
+    if (!url.hash) url.hash = planos ? "planos" : "inicio";
     url.searchParams.set("revision", nuevaRevision);
     window.history.replaceState(null, "", url);
     setRevision(nuevaRevision);
@@ -241,16 +242,11 @@ function App({sesion}: {sesion: Sesion}) {
 
   return (
     <main>
-      <header>
-        <div className="identidad">Contraplano</div>
-        <div className="titulo">
-          <div>
-            <p className="referencia">Gestión de proyectos</p>
-            <h1>Seguimiento de planos</h1>
-          </div>
-          {revision && <span className="revision">Revisión {revision}</span>}
-        </div>
+      <header className="cabecera"><div><h1>{planos ? 'Planos' : 'Inicio de obra'}</h1>
+        <p>{planos ? 'Consultá el dibujo y registrá observaciones en su ubicación.' : 'Elegí una revisión para consultar el avance de la obra.'}</p></div>
+        {planos && <a href="#inicio" className="enlace-vista">{revision ? revision + ' · Cambiar revisión' : 'Elegir revisión'}</a>}
       </header>
+      <div hidden={planos}>
       <SelectorRevision
         arquitecta={sesion.arquitecta}
         revision={revision}
@@ -259,7 +255,10 @@ function App({sesion}: {sesion: Sesion}) {
       />
       {carga === "lista" && <Dashboard observaciones={observaciones} />}
 
-      {revision && <div className="espacio-trabajo">
+      {revision && carga === "error" && <p role="alert">No se pudo cargar el resumen. <button onClick={() => setIntento(i => i + 1)}>Reintentar</button></p>}
+      </div>
+      {planos && !revision && <p>Elegí o creá una revisión desde <a href="#inicio">Inicio</a> para abrir el visor.</p>}
+      {planos && revision && <div className="espacio-trabajo">
         <section className="zona-plano" aria-label="Plano interactivo">
           <div className="barra-filtros">
             <label>
