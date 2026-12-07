@@ -105,6 +105,29 @@ void prepararRevision() {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void conservaElPlanoYLasMarcasEnSuRevision() throws Exception {
+        String base = "/api/revisiones";
+        String revision = base + "/PB-01-R3";
+        String alta = """
+                {"codigo":"PB-01-R3","nombre":"Revisión tres","obra":"Prueba"}
+                """;
+        api.perform(post(base).contentType("application/json").content(alta)).andExpect(status().isCreated());
+        api.perform(post(base).contentType("application/json").content(alta)).andExpect(status().isConflict());
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(90, 60, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        var plano = new MockMultipartFile("archivo", "planta.png", "image/png", bytes.toByteArray());
+        api.perform(multipart(revision + "/plano").file(plano)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ancho").value(90));
+        api.perform(get(revision + "/plano/contenido")).andExpect(content().bytes(bytes.toByteArray()));
+        api.perform(multipart(revision + "/plano").file(plano)).andExpect(status().isConflict());
+        var marca = api.perform(post(revision + "/observaciones").contentType("application/json").content(DATOS))
+                .andExpect(status().isCreated()).andReturn();
+        long id = json.readTree(marca.getResponse().getContentAsByteArray()).get("id").asLong();
+        api.perform(get(revision + "/observaciones")).andExpect(jsonPath("$[0].x").value(0.52));
+        api.perform(get(RUTA)).andExpect(jsonPath("$[?(@.id == " + id + ")]").isEmpty());
+    }
+
     private MockMultipartFile datos() {
         return new MockMultipartFile("datos", "", "application/json", DATOS.getBytes(StandardCharsets.UTF_8));
     }

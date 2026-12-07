@@ -6,13 +6,13 @@ Contraplano es una aplicación web en desarrollo para encargados de obra y profe
 
 Cuando un encargado envía por chat la foto de una abertura desplazada, la arquitecta necesita saber dónde está esa abertura y qué versión del plano estaba usando la cuadrilla. Si después se publica una revisión, reconstruir ese contexto puede llevar tiempo.
 
-## Objetivo de la primera versión
+## Recorrido de la aplicación
 
-El encargado podrá marcar un punto del plano, describir lo que encontró y adjuntar una foto. La arquitecta podrá abrir esa observación y verla en su ubicación original, sobre la misma revisión del plano que consultó el encargado.
-
-## Probar Contraplano
-
-La demo usa la revisión `PB-01-R1`. Hacé clic en la planta, describí el problema y registrá la observación. Podés adjuntar un JPEG de hasta 3 MiB y 16 megapíxeles. Al recargar, el plano recupera las marcas desde la API. Cada número y cada descripción de la lista abren el detalle y resaltan el punto correspondiente. Con teclado, activá el plano y ajustá los porcentajes con las flechas.
+1. Creá una revisión con su obra, nombre de plano y código único (por ejemplo, `PB-01-R3`).
+2. Cargá un plano PNG o JPEG de hasta 3 MiB y 16 megapíxeles. Usá el zoom y el modo de navegación para encontrar la abertura.
+3. En modo **Observación**, seleccioná el punto y registrá el problema. Podés adjuntar una foto JPEG. Con teclado, activá el plano y ajustá las coordenadas con las flechas.
+4. Abrí la marca, asignale responsable, prioridad y estado. El tablero resume las observaciones de la revisión y los filtros permiten encontrar pendientes.
+5. Recargá o cambiá de revisión. Cada marca conserva sus coordenadas y su plano de origen. La dirección del visor incluye el código de revisión para poder volver a abrirla.
 
 ### Entorno local en Windows
 
@@ -38,23 +38,26 @@ npm ci
 npm run dev
 ```
 
-Abrí la dirección que imprime Vite y dejá ambas terminales en ejecución. El proxy de desarrollo reenvía las solicitudes `/api` a Spring. En una instalación nueva la lista inicial está vacía.
+Abrí la dirección que imprime Vite y dejá ambas terminales en ejecución. El proxy de desarrollo reenvía las solicitudes `/api` a Spring. En una instalación nueva, elegí **Nueva revisión** para empezar. Para la prueba de aislamiento, creá dos revisiones y cargá un plano en la segunda.
 
 ### Cómo funciona
 
-React guarda la ubicación como dos proporciones entre 0 y 1. Spring asigna el ID y la revisión al insertar. La foto se valida, se decodifica y se vuelve a codificar como JPEG. Se guarda en otra tabla dentro de la misma operación de persistencia. El listado indica si hay foto y el navegador descarga sus bytes al abrir el detalle.
+React guarda la ubicación como dos proporciones entre 0 y 1. Spring asigna el ID y guarda el código de revisión indicado por la ruta. La carga del plano y el alta de observaciones bloquean la misma fila de revisión mientras dura la escritura. Una revisión que ya tiene plano u observaciones rechaza el reemplazo de la imagen para preservar la ubicación de las marcas. La foto se valida, se decodifica y se vuelve a codificar como JPEG. Se guarda en otra tabla dentro de la misma operación de persistencia. El listado indica si hay foto y el navegador descarga sus bytes al abrir el detalle.
 
 | Método | Ruta | Uso |
 | --- | --- | --- |
-| GET | `/api/revisiones/PB-01-R1/observaciones` | Consultar las marcas ordenadas por ID |
+| GET / POST | `/api/revisiones` | Listar revisiones o crear una con código, nombre y obra |
+| GET / POST | `/api/revisiones/{codigo}/plano` | Consultar metadatos o cargar una imagen mediante el campo multipart `archivo` |
+| GET | `/api/revisiones/{codigo}/plano/contenido` | Recuperar la imagen de esa revisión |
+| GET | `/api/revisiones/{codigo}/observaciones` | Consultar las marcas ordenadas por ID |
 | POST | La misma ruta | Crear con un JSON que contiene `x`, `y` y `descripcion`, o mediante multipart con las partes `datos` (JSON) y `foto` (JPEG) |
-| GET | `/api/revisiones/PB-01-R1/observaciones/{id}/foto` | Leer el JPEG o recibir 404 si no hay foto |
+| GET | `/api/revisiones/{codigo}/observaciones/{id}/foto` | Leer el JPEG o recibir 404 si no hay foto |
 
 ### Verificación
 
 En `frontend`, ejecutá `npm run lint` y `npm run build`. En `backend`, ejecutá `.\mvnw.cmd test`. Las pruebas de la API utilizan una base H2 en memoria en modo MySQL, independiente de los datos de obra.
 
-Para comprobar el recorrido con tu MySQL, registrá una observación con foto y otra sin foto. Recargá, abrí cada marca y verificá su descripción y ubicación. Al abrir la primera también debe aparecer la foto. Esta versión está pensada para ejecución local y trabaja con una revisión fija. La API carece de autenticación.
+Para comprobar el recorrido con tu MySQL, registrá una observación con foto y otra sin foto. Recargá, abrí cada marca y verificá su descripción y ubicación. Al abrir la primera también debe aparecer la foto. La API está pensada para ejecución local y carece de autenticación. Las pruebas usan H2 en memoria; la configuración de ejecución usa MySQL.
 
 ### Seguimiento de observaciones
 
@@ -62,4 +65,4 @@ Al abrir una marca, el panel permite cambiar su estado (Abierta, En curso o Resu
 
 Al actualizar desde la primera versión, usá la misma base MySQL y reiniciá Spring para que Hibernate agregue las columnas. Las observaciones existentes se muestran como abiertas, con prioridad media y sin responsable. La revisión, la ubicación y la foto se conservan.
 
-El endpoint `PUT /api/revisiones/PB-01-R1/observaciones/{id}/seguimiento` recibe `estado`, `prioridad`, `responsable` y la `version` del último GET. Spring devuelve la observación actualizada. Una edición basada en una versión anterior devuelve HTTP 409 para que el usuario recargue los datos. El responsable es un nombre de texto libre.
+El endpoint `PUT /api/revisiones/{codigo}/observaciones/{id}/seguimiento` recibe `estado`, `prioridad`, `responsable` y la `version` del último GET. Spring devuelve la observación actualizada. Una edición basada en una versión anterior devuelve HTTP 409 para que el usuario recargue los datos. El responsable es un nombre de texto libre.

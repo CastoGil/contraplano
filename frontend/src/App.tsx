@@ -7,7 +7,7 @@ import CargarPlano, { type PlanoInfo } from "./components/CargarPlano";
 import { estados, prioridades, type Punto, type Observacion } from "./types/observacion";
 
 function App() {
-  const [revision, setRevision] = useState("PB-01-R1");
+  const [revision, setRevision] = useState("");
 
   const RUTA = `/api/revisiones/${revision}/observaciones`;
   const [plano, setPlano] = useState<PlanoInfo | null>(null);
@@ -66,6 +66,9 @@ function App() {
     setErrorEdicion("");
     setPlano(null);
     setCargaPlano("pendiente");
+    const url = new URL(window.location.href);
+    url.searchParams.set("revision", nuevaRevision);
+    window.history.replaceState(null, "", url);
     setRevision(nuevaRevision);
   }
 
@@ -121,6 +124,7 @@ function App() {
   }
 
   useEffect(() => {
+    if (!revision) return;
     const controlador = new AbortController();
 
     async function cargar() {
@@ -142,9 +146,10 @@ function App() {
 
     void cargar();
     return () => controlador.abort();
-  }, [RUTA, intento]);
+  }, [RUTA, intento, revision]);
 
   useEffect(() => {
+    if (!revision) return;
     const controlador = new AbortController();
     async function consultarPlano() {
       try {
@@ -173,7 +178,7 @@ function App() {
     }
     void consultarPlano();
     return () => controlador.abort();
-  }, [RUTA_PLANO]);
+  }, [RUTA_PLANO, revision]);
 
   const planoDisponible =
     (cargaPlano === "lista" && plano?.revision === revision) ||
@@ -240,7 +245,7 @@ function App() {
             <p className="referencia">Gestión de proyectos</p>
             <h1>Seguimiento de planos</h1>
           </div>
-          <span className="revision">Revisión {revision}</span>
+          {revision && <span className="revision">Revisión {revision}</span>}
         </div>
       </header>
       <SelectorRevision
@@ -250,7 +255,7 @@ function App() {
       />
       {carga === "lista" && <Dashboard observaciones={observaciones} />}
 
-      <div className="espacio-trabajo">
+      {revision && <div className="espacio-trabajo">
         <section className="zona-plano" aria-label="Plano interactivo">
           <div className="barra-filtros">
             <label>
@@ -530,7 +535,7 @@ function App() {
             </form>
           </div>
         </aside>
-      </div>
+      </div>}
     </main>
   );
 }

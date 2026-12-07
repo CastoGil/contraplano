@@ -481,3 +481,7 @@ input[type=file], textarea { width: 100%; }
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+.revision-control form { margin-top: 12px; }
+.revision-control form input { display: block; width: 100%; padding: 7px; }
+.revision-control > button { margin-top: 8px; }

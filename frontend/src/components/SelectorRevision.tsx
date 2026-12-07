@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type SubmitEvent } from 'react'
 
 export type RevisionPlano = {
   codigo: string
@@ -25,6 +25,42 @@ export default function SelectorRevision({
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
+  const [creando, setCreando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [errorAlta, setErrorAlta] = useState('')
+  const seleccionarInicial = useEffectEvent((datos: RevisionPlano[]) => {
+    const solicitado = new URLSearchParams(window.location.search).get('revision')
+    const inicial = datos.find(r => r.codigo === solicitado) ??
+      datos.find(r => r.codigo === 'PB-01-R1') ?? datos[0]
+    if (inicial) onCambiar(inicial.codigo)
+  })
+
+  async function crear(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (enviando || deshabilitado) return
+    const campos = new FormData(evento.currentTarget)
+    setEnviando(true)
+    setErrorAlta('')
+    try {
+      const respuesta = await fetch('/api/revisiones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(campos)),
+      })
+      if (!respuesta.ok) {
+        throw new Error(respuesta.status === 409 ? 'Ese código ya existe.' : 'No se pudo crear la revisión.')
+      }
+      const nueva: RevisionPlano = await respuesta.json()
+      setRevisiones(previas => [...previas, nueva])
+      setCreando(false)
+      onCambiar(nueva.codigo)
+    } catch (e) {
+      setErrorAlta(e instanceof Error ? e.message : 'Error de conexión')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   useEffect(() => {
     const controlador = new AbortController()
 
@@ -40,7 +76,9 @@ export default function SelectorRevision({
 
         const datos: RevisionPlano[] = await respuesta.json()
 
+        if (controlador.signal.aborted) return
         setRevisiones(datos)
+        seleccionarInicial(datos)
       } catch (e) {
         if (!controlador.signal.aborted) {
           setError(
@@ -88,7 +126,7 @@ export default function SelectorRevision({
           id="revision-activa"
           value={revision}
           disabled={
-            cargando ||
+            enviando || cargando ||
             Boolean(error) ||
             revisiones.length === 0 ||
             deshabilitado
@@ -117,6 +155,19 @@ export default function SelectorRevision({
           ))}
         </select>
 
+        <button type="button" disabled={cargando || !!error || enviando || deshabilitado}
+          aria-expanded={creando} onClick={() => { setCreando(!creando); setErrorAlta('') }}>
+          {creando ? 'Cancelar alta' : 'Nueva revisión'}
+        </button>
+        {creando && (
+          <form onSubmit={crear}>
+            <label>Código<input name="codigo" required maxLength={40} pattern="[A-Z0-9\x2D]+" placeholder="PB-01-R3" /></label>
+            <label>Nombre del plano<input name="nombre" required maxLength={120} placeholder="Planta baja" /></label>
+            <label>Obra<input name="obra" required maxLength={120} defaultValue={seleccionada?.obra ?? ''} /></label>
+            <button disabled={enviando || deshabilitado}>{enviando ? 'Creando…' : 'Crear revisión'}</button>
+            {errorAlta && <p role="alert">{errorAlta}</p>}
+          </form>
+        )}
         {error && <p role="alert">{error}</p>}
 
         {!cargando && !error && revisiones.length === 0 && (
