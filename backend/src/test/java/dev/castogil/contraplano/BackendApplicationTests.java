@@ -30,12 +30,16 @@ class BackendApplicationTests {
 
     @Autowired WebApplicationContext contexto;
     @Autowired ObjectMapper json;
+    @Autowired dev.castogil.contraplano.equipo.Cuentas cuentas;
+    @Autowired dev.castogil.contraplano.equipo.GestionEquipo equipo;
+
     MockMvc api;
         @Autowired
 private RevisionPlanoRepository revisiones;
 
 @BeforeEach
 void prepararRevision() {
+    if (!cuentas.existsById("Carlos")) equipo.crear("Carlos","fixture-carlos-test","ENCARGADO");
     if (!revisiones.existsById("PB-01-R1")) {
         revisiones.saveAndFlush(
             new RevisionPlano(
@@ -147,6 +151,30 @@ void prepararRevision() {
         api.perform(get(RUTA + "/" + id + "/historial"))
                 .andExpect(jsonPath("$[0].autor").value("Ricardo"))
                 .andExpect(jsonPath("$[1].autor").value("Carlos"));
+    }
+
+    @Test
+    void soloResponsableAdministraCuentas() throws Exception {
+        String alta = """
+            {"usuario":"Lucia","rol":"ARQUITECTA","clave":"fixture-clave-123"}
+            """;
+        api.perform(post("/api/equipo").contentType("application/json").content(alta))
+                .andExpect(status().isForbidden());
+        var titular = user("Titular").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ADMIN_EQUIPO"));
+        api.perform(post("/api/equipo").with(titular).contentType("application/json").content(alta))
+                .andExpect(status().isCreated());
+        api.perform(post("/api/equipo").with(titular).contentType("application/json").content(alta))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void actualizaInstalacionConArquitectaExistente() {
+        equipo.crear("Arquitecta", "fixture-anterior-123", "ARQUITECTA");
+        equipo.run(null);
+        assertTrue(equipo.administra("Arquitecta"));
+        assertFalse(equipo.administra("Carlos"));
+        assertFalse(equipo.pendiente());
     }
 
     private MockMultipartFile datos() {

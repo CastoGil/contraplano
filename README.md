@@ -16,7 +16,7 @@ Cuando un encargado envía por chat la foto de una abertura desplazada, la arqui
 
 ### Demo de equipo
 
-Las tres cuentas iniciales se llaman `Arquitecta`, `Ricardo` y `Carlos`. Elegí contraseñas distintas de al menos 12 caracteres y hasta 72 bytes. Al primer arranque Spring guarda sus hashes BCrypt en la base. Con una base ya inicializada, el arranque conserva las cuentas existentes.
+La persona responsable elige su usuario y su contraseña desde **Configurar proyecto** al primer arranque. Usa el código de activación que Spring imprime en la consola (con Compose, `docker compose logs app`). Una vez configurado, solo esa cuenta puede abrir **Administrar equipo** para crear integrantes, asignarles rol y contraseña o restablecer la clave de un integrante. Cada contraseña requiere al menos 12 caracteres y hasta 72 bytes y se almacena como hash BCrypt. Si actualizás una instalación anterior, la cuenta original **Arquitecta** asume la administración con su contraseña actual.
 
 | Acción | Encargado | Arquitecta |
 | --- | --- | --- |
@@ -24,15 +24,15 @@ Las tres cuentas iniciales se llaman `Arquitecta`, `Ricardo` y `Carlos`. Elegí 
 | Registrar una marca, adjuntar foto y comentar | Sí | Sí |
 | Crear revisiones, cargar planos y cambiar el seguimiento | — | Sí |
 
-En esta versión las tres cuentas comparten un único equipo y sus obras. Cada combinación de obra y nombre de plano agrupa las revisiones existentes. Para crear otra versión del mismo plano, usá los mismos nombres y un código nuevo. Las observaciones anteriores al inicio de sesión se muestran con *Autor sin registrar*. La actividad nueva registra altas, comentarios y cambios de seguimiento con su autor y fecha.
+En esta versión las cuentas comparten un único equipo y sus obras. Cada combinación de obra y nombre de plano agrupa las revisiones existentes. Para crear otra versión del mismo plano, usá los mismos nombres y un código nuevo. Las observaciones anteriores al inicio de sesión se muestran con *Autor sin registrar*. La actividad nueva registra altas, comentarios y cambios de seguimiento con su autor y fecha.
 
 #### Ejecutar la demo con Docker
 
-Desde la raíz, copiá `.env.example` a `.env` y completá sus cuatro valores. En PowerShell ejecutá `docker compose up --build -d` y abrí `http://localhost:8080`. La imagen incluye React y Spring. Compose crea una base MySQL 8.4 independiente y conserva los datos en un volumen.
+Desde la raíz, copiá `.env.example` a `.env` y completá la contraseña de MySQL. En PowerShell ejecutá `docker compose up --build -d` y abrí `http://localhost:8080`. La imagen incluye React y Spring. Compose crea una base MySQL 8.4 independiente y conserva los datos en un volumen.
 
-Para cargar los dos planos de práctica, ejecutá `python demo/cargar.py` con Python 3 y la contraseña de Arquitecta. También podés crear una revisión desde la pantalla y subir `demo/planta-baja.png` manualmente. Entrá como Ricardo para marcar la abertura. Desde otra sesión, entrá como Arquitecta y asignásela a Carlos. Volvé a entrar como Carlos y agregá un comentario. Cerrá la marca como Arquitecta y revisá la actividad.
+Para cargar los dos planos de práctica, ejecutá `python demo/cargar.py` con Python 3 y las credenciales de una persona con rol Arquitecta. También podés crear una revisión desde la pantalla y subir `demo/planta-baja.png` manualmente. Desde Administrar equipo creá, por ejemplo, a Ricardo y Carlos con el rol Encargado de obra. Entrá como Ricardo para marcar la abertura. Desde otra sesión, entrá como Arquitecta y asignásela a Carlos. Volvé a entrar como Carlos y agregá un comentario. Cerrá la marca como Arquitecta y revisá la actividad.
 
-Para un despliegue en hosting, construí el Dockerfile en la raíz y conectá el contenedor a un MySQL persistente mediante `SPRING_DATASOURCE_URL`, `DB_USER` y `DB_PASSWORD`. Entregá las tres claves iniciales como secretos del servicio. El servidor escucha en 8080; el dominio público requiere HTTPS y `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. Para una demo pública usá una base dedicada, cuentas de demostración y planos ficticios.
+Para un despliegue en hosting, construí el Dockerfile en la raíz y conectá el contenedor a un MySQL persistente mediante `SPRING_DATASOURCE_URL`, `DB_USER` y `DB_PASSWORD`. Entregá el código de activación inicial a la persona responsable por un canal privado. El servidor escucha en 8080; el dominio público requiere HTTPS y `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. Para una demo pública usá una base dedicada, cuentas de demostración y planos ficticios.
 
 ### Entorno local en Windows
 
@@ -45,10 +45,6 @@ cd backend
 $env:DB_USER = Read-Host "Usuario de MySQL"
 $clave = Read-Host "Contraseña de MySQL" -AsSecureString
 $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $clave).Password
-foreach ($nombre in "RICARDO","CARLOS","ARQUITECTA") {
-  $claveInicial = Read-Host "Contraseña inicial para $nombre" -AsSecureString
-  Set-Item "Env:CP_CLAVE_$nombre" ([System.Net.NetworkCredential]::new("", $claveInicial).Password)
-}
 .\mvnw.cmd spring-boot:run
 ```
 

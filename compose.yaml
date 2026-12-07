@@ -22,9 +22,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/contraplano?allowPublicKeyRetrieval=true
       DB_USER: obra
       DB_PASSWORD: ${DB_PASSWORD}
-      CP_CLAVE_RICARDO: ${CP_CLAVE_RICARDO:?Configurar CP_CLAVE_RICARDO}
-      CP_CLAVE_CARLOS: ${CP_CLAVE_CARLOS:?Configurar CP_CLAVE_CARLOS}
-      CP_CLAVE_ARQUITECTA: ${CP_CLAVE_ARQUITECTA:?Configurar CP_CLAVE_ARQUITECTA}
     ports:
       - "127.0.0.1:8080:8080"
 volumes:

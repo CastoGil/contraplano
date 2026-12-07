@@ -28,7 +28,7 @@ def enviar(ruta, cuerpo, tipo, token):
 def cargar():
     inicial = consultar("/sesion")
     acceso = urllib.parse.urlencode({
-        "username": "Arquitecta", "password": getpass.getpass("Contraseña de Arquitecta: ")
+        "username": input("Usuario con rol Arquitecta: ").strip(), "password": getpass.getpass("Contraseña: ")
     }).encode()
     enviar("/login", acceso, "application/x-www-form-urlencoded", inicial["csrf"])
     token = consultar("/sesion")["csrf"]

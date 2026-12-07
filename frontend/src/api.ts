@@ -1,8 +1,11 @@
-export type Sesion = { usuario: string | null; arquitecta: boolean; equipo: string[]; csrf: string }
+export type Sesion = { usuario: string | null; arquitecta: boolean; administra: boolean; pendiente: boolean; equipo: string[]; csrf: string }
 let token = ''
 
 export async function leerSesion(): Promise<Sesion> {
-  const r = await fetch('/api/sesion', { cache: 'no-store' })
+  const consultar = () => fetch('/api/sesion', { cache: 'no-store' })
+  let r = await consultar()
+  // Una sesión revocada se invalida en el primer pedido. Recuperá el token anónimo.
+  if (r.status === 401) r = await consultar()
   if (!r.ok) throw new Error('No se pudo consultar la sesión')
   const sesion: Sesion = await r.json()
   token = sesion.csrf

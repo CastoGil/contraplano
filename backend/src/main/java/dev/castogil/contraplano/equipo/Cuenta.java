@@ -16,5 +16,6 @@ public class Cuenta {
     }
     public String getUsuario() { return usuario; }
     String claveHash() { return claveHash; }
+    void cambiarClave(String hash) { claveHash = hash; }
     String rol() { return rol; }
 }

@@ -1,8 +1,9 @@
 package dev.castogil.contraplano.equipo;
 
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.core.session.*;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.context.annotation.*;
-import org.springframework.core.env.Environment;
+
 import org.springframework.http.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.*;
@@ -13,13 +14,17 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @Configuration
 public class Seguridad {
     @Bean
-    SecurityFilterChain cadena(HttpSecurity http) throws Exception {
+    SecurityFilterChain cadena(HttpSecurity http, SessionRegistry registro) throws Exception {
         return http.authorizeHttpRequests(a -> a
                 .requestMatchers("/api/sesion").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/activacion").permitAll()
+                .requestMatchers("/api/equipo", "/api/equipo/**").hasAuthority("ADMIN_EQUIPO")
                 .requestMatchers(HttpMethod.PUT, "/api/revisiones/*/observaciones/*/seguimiento").hasRole("ARQUITECTA")
                 .requestMatchers(HttpMethod.POST, "/api/revisiones", "/api/revisiones/*/plano").hasRole("ARQUITECTA")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
+            .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registro)
+                .expiredSessionStrategy(evento -> evento.getResponse().setStatus(401)))
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .formLogin(f -> f.loginProcessingUrl("/api/login")
@@ -31,23 +36,17 @@ public class Seguridad {
 
     @Bean BCryptPasswordEncoder encoder() { return new BCryptPasswordEncoder(); }
 
-    @Bean UserDetailsService usuarios(Cuentas cuentas) {
+    @Bean UserDetailsService usuarios(Cuentas cuentas, GestionEquipo gestion) {
         return nombre -> {
             Cuenta cuenta = cuentas.findById(nombre).orElseThrow(() -> new UsernameNotFoundException("Cuenta desconocida"));
-            return User.withUsername(cuenta.getUsuario()).password(cuenta.claveHash()).roles(cuenta.rol()).build();
+            var permisos = new java.util.ArrayList<String>();
+            permisos.add("ROLE_" + cuenta.rol());
+            if (gestion.administra(cuenta.getUsuario())) permisos.add("ADMIN_EQUIPO");
+            return User.withUsername(cuenta.getUsuario()).password(cuenta.claveHash())
+                    .authorities(permisos.toArray(String[]::new)).build();
         };
     }
 
-    @Bean ApplicationRunner inicializar(Cuentas cuentas, BCryptPasswordEncoder encoder, Environment entorno) {
-        return args -> {
-            for (String nombre : java.util.List.of("Ricardo","Carlos","Arquitecta")) {
-                if (cuentas.existsById(nombre)) continue;
-                String variable = "CP_CLAVE_" + nombre.toUpperCase(java.util.Locale.ROOT);
-                String clave = entorno.getProperty(variable);
-                if (clave == null || clave.length() < 12 || clave.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-                    throw new IllegalStateException("Configurá " + variable + " (mínimo 12 caracteres y máximo 72 bytes)");
-                cuentas.save(new Cuenta(nombre, encoder.encode(clave), nombre.equals("Arquitecta") ? "ARQUITECTA" : "ENCARGADO"));
-            }
-        };
-    }
+    @Bean SessionRegistry registro() { return new SessionRegistryImpl(); }
+    @Bean HttpSessionEventPublisher eventosSesion() { return new HttpSessionEventPublisher(); }
 }
