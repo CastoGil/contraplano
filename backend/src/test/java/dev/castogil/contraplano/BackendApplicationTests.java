@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -46,7 +48,8 @@ void prepararRevision() {
 }
     @BeforeEach
     void preparar() {
-        api = MockMvcBuilders.webAppContextSetup(contexto).build();
+        api = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity())
+                .defaultRequest(get("/").with(user("Arquitecta").roles("ARQUITECTA")).with(csrf())).build();
     }
 
     @Test
@@ -93,11 +96,11 @@ void prepararRevision() {
         var creada = json.readTree(resultado.getResponse().getContentAsByteArray());
         long id = creada.get("id").asLong();
         String cambios = """
-                {"estado":"EN_CURSO","prioridad":"ALTA","responsable":"  Ana  ","version":%d}
+                {"estado":"EN_CURSO","prioridad":"ALTA","responsable":"  Carlos  ","version":%d}
                 """.formatted(creada.get("version").asLong());
         String ruta = RUTA + "/" + id + "/seguimiento";
         api.perform(put(ruta).contentType("application/json").content(cambios))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.responsable").value("Ana"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.responsable").value("Carlos"));
         api.perform(get(RUTA)).andExpect(jsonPath("$[?(@.id == " + id + ")].estado").value("EN_CURSO"));
         api.perform(put(ruta).contentType("application/json").content(cambios))
                 .andExpect(status().isConflict());
@@ -126,6 +129,24 @@ void prepararRevision() {
         long id = json.readTree(marca.getResponse().getContentAsByteArray()).get("id").asLong();
         api.perform(get(revision + "/observaciones")).andExpect(jsonPath("$[0].x").value(0.52));
         api.perform(get(RUTA)).andExpect(jsonPath("$[?(@.id == " + id + ")]").isEmpty());
+    }
+
+    @Test
+    void compruebaAutorPermisosYComentario() throws Exception {
+        var invitado = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+        invitado.perform(get(RUTA)).andExpect(status().isUnauthorized());
+        var creada = api.perform(post(RUTA).with(user("Ricardo").roles("ENCARGADO"))
+                .contentType("application/json").content(DATOS))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.autor").value("Ricardo")).andReturn();
+        long id = json.readTree(creada.getResponse().getContentAsByteArray()).get("id").asLong();
+        api.perform(put(RUTA + "/" + id + "/seguimiento").with(user("Carlos").roles("ENCARGADO")))
+                .andExpect(status().isForbidden());
+        api.perform(post(RUTA + "/" + id + "/comentarios").with(user("Carlos").roles("ENCARGADO"))
+                .contentType("application/json").content("{\"texto\":\"Abertura verificada\"}"))
+                .andExpect(status().isCreated());
+        api.perform(get(RUTA + "/" + id + "/historial"))
+                .andExpect(jsonPath("$[0].autor").value("Ricardo"))
+                .andExpect(jsonPath("$[1].autor").value("Carlos"));
     }
 
     private MockMultipartFile datos() {

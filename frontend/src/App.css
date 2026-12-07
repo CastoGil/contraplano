@@ -485,3 +485,8 @@ input[type=file], textarea { width: 100%; }
 .revision-control form { margin-top: 12px; }
 .revision-control form input { display: block; width: 100%; padding: 7px; }
 .revision-control > button { margin-top: 8px; }
+
+.acceso { max-width: 430px; margin: 8vh auto; background: white; border-radius: 12px; }
+.acceso input { display: block; width: 100%; padding: 9px; margin-top: 5px; }
+.barra-equipo { padding: 12px clamp(14px,4vw,48px); background: #153d40; color: white; }
+.barra-equipo button { margin-left: 1rem; }

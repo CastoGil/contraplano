@@ -55,6 +55,10 @@ public class Observacion {
     }
 
     public String getResponsable() { return responsable; }
+    @Column(updatable=false)
+    private String autor;
+    void creadoPor(String usuario) { autor = usuario; }
+    public String getAutor() { return autor; }
     public long getVersion() { return version; }
 
     void actualizar(Seguimiento datos) {

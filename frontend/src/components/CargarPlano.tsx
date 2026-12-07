@@ -1,3 +1,4 @@
+import { api } from "../api"
 
 import { useState, type SubmitEvent } from "react";
 
@@ -52,7 +53,7 @@ export default function CargarPlano({
       const datos = new FormData();
       datos.append("archivo", archivo);
 
-      const respuesta = await fetch(
+      const respuesta = await api(
         `/api/revisiones/${revision}/plano`,
         {
           method: "POST",

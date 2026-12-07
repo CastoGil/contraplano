@@ -14,6 +14,26 @@ Cuando un encargado envía por chat la foto de una abertura desplazada, la arqui
 4. Abrí la marca, asignale responsable, prioridad y estado. El tablero resume las observaciones de la revisión y los filtros permiten encontrar pendientes.
 5. Recargá o cambiá de revisión. Cada marca conserva sus coordenadas y su plano de origen. La dirección del visor incluye el código de revisión para poder volver a abrirla.
 
+### Demo de equipo
+
+Las tres cuentas iniciales se llaman `Arquitecta`, `Ricardo` y `Carlos`. Elegí contraseñas distintas de al menos 12 caracteres y hasta 72 bytes. Al primer arranque Spring guarda sus hashes BCrypt en la base. Con una base ya inicializada, el arranque conserva las cuentas existentes.
+
+| Acción | Encargado | Arquitecta |
+| --- | --- | --- |
+| Consultar obra → plano → revisión | Sí | Sí |
+| Registrar una marca, adjuntar foto y comentar | Sí | Sí |
+| Crear revisiones, cargar planos y cambiar el seguimiento | — | Sí |
+
+En esta versión las tres cuentas comparten un único equipo y sus obras. Cada combinación de obra y nombre de plano agrupa las revisiones existentes. Para crear otra versión del mismo plano, usá los mismos nombres y un código nuevo. Las observaciones anteriores al inicio de sesión se muestran con *Autor sin registrar*. La actividad nueva registra altas, comentarios y cambios de seguimiento con su autor y fecha.
+
+#### Ejecutar la demo con Docker
+
+Desde la raíz, copiá `.env.example` a `.env` y completá sus cuatro valores. En PowerShell ejecutá `docker compose up --build -d` y abrí `http://localhost:8080`. La imagen incluye React y Spring. Compose crea una base MySQL 8.4 independiente y conserva los datos en un volumen.
+
+Para cargar los dos planos de práctica, ejecutá `python demo/cargar.py` con Python 3 y la contraseña de Arquitecta. También podés crear una revisión desde la pantalla y subir `demo/planta-baja.png` manualmente. Entrá como Ricardo para marcar la abertura. Desde otra sesión, entrá como Arquitecta y asignásela a Carlos. Volvé a entrar como Carlos y agregá un comentario. Cerrá la marca como Arquitecta y revisá la actividad.
+
+Para un despliegue en hosting, construí el Dockerfile en la raíz y conectá el contenedor a un MySQL persistente mediante `SPRING_DATASOURCE_URL`, `DB_USER` y `DB_PASSWORD`. Entregá las tres claves iniciales como secretos del servicio. El servidor escucha en 8080; el dominio público requiere HTTPS y `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. Para una demo pública usá una base dedicada, cuentas de demostración y planos ficticios.
+
 ### Entorno local en Windows
 
 Necesitás un JDK 25, Node.js 24 con npm y un servidor MySQL en ejecución. Creá la base `contraplano` si es una instalación nueva y asigná a tu usuario permisos sobre esa base para crear y actualizar tablas, leer e insertar filas.
@@ -25,6 +45,10 @@ cd backend
 $env:DB_USER = Read-Host "Usuario de MySQL"
 $clave = Read-Host "Contraseña de MySQL" -AsSecureString
 $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $clave).Password
+foreach ($nombre in "RICARDO","CARLOS","ARQUITECTA") {
+  $claveInicial = Read-Host "Contraseña inicial para $nombre" -AsSecureString
+  Set-Item "Env:CP_CLAVE_$nombre" ([System.Net.NetworkCredential]::new("", $claveInicial).Password)
+}
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -42,7 +66,7 @@ Abrí la dirección que imprime Vite y dejá ambas terminales en ejecución. El 
 
 ### Cómo funciona
 
-React guarda la ubicación como dos proporciones entre 0 y 1. Spring asigna el ID y guarda el código de revisión indicado por la ruta. La carga del plano y el alta de observaciones bloquean la misma fila de revisión mientras dura la escritura. Una revisión que ya tiene plano u observaciones rechaza el reemplazo de la imagen para preservar la ubicación de las marcas. La foto se valida, se decodifica y se vuelve a codificar como JPEG. Se guarda en otra tabla dentro de la misma operación de persistencia. El listado indica si hay foto y el navegador descarga sus bytes al abrir el detalle.
+React guarda la ubicación como dos proporciones entre 0 y 1. Spring toma la autoría de la sesión autenticada y asigna el ID y guarda el código de revisión indicado por la ruta. La carga del plano y el alta de observaciones bloquean la misma fila de revisión mientras dura la escritura. Una revisión que ya tiene plano u observaciones rechaza el reemplazo de la imagen para preservar la ubicación de las marcas. La foto se valida, se decodifica y se vuelve a codificar como JPEG. Se guarda en otra tabla dentro de la misma operación de persistencia. El listado indica si hay foto y el navegador descarga sus bytes al abrir el detalle.
 
 | Método | Ruta | Uso |
 | --- | --- | --- |
@@ -57,7 +81,7 @@ React guarda la ubicación como dos proporciones entre 0 y 1. Spring asigna el I
 
 En `frontend`, ejecutá `npm run lint` y `npm run build`. En `backend`, ejecutá `.\mvnw.cmd test`. Las pruebas de la API utilizan una base H2 en memoria en modo MySQL, independiente de los datos de obra.
 
-Para comprobar el recorrido con tu MySQL, registrá una observación con foto y otra sin foto. Recargá, abrí cada marca y verificá su descripción y ubicación. Al abrir la primera también debe aparecer la foto. La API está pensada para ejecución local y carece de autenticación. Las pruebas usan H2 en memoria; la configuración de ejecución usa MySQL.
+Para comprobar el recorrido con tu MySQL, registrá una observación con foto y otra sin foto. Recargá, abrí cada marca y verificá su descripción y ubicación. Al abrir la primera también debe aparecer la foto. Spring Security protege las rutas de la API con sesión HTTP y token CSRF. Las pruebas usan H2 en memoria; la configuración de ejecución usa MySQL.
 
 ### Seguimiento de observaciones
 
@@ -65,4 +89,4 @@ Al abrir una marca, el panel permite cambiar su estado (Abierta, En curso o Resu
 
 Al actualizar desde la primera versión, usá la misma base MySQL y reiniciá Spring para que Hibernate agregue las columnas. Las observaciones existentes se muestran como abiertas, con prioridad media y sin responsable. La revisión, la ubicación y la foto se conservan.
 
-El endpoint `PUT /api/revisiones/{codigo}/observaciones/{id}/seguimiento` recibe `estado`, `prioridad`, `responsable` y la `version` del último GET. Spring devuelve la observación actualizada. Una edición basada en una versión anterior devuelve HTTP 409 para que el usuario recargue los datos. El responsable es un nombre de texto libre.
+El endpoint `PUT /api/revisiones/{codigo}/observaciones/{id}/seguimiento` recibe `estado`, `prioridad`, `responsable` y la `version` del último GET. Spring devuelve la observación actualizada. Una edición basada en una versión anterior devuelve HTTP 409 para que el usuario recargue los datos. La arquitecta selecciona el responsable desde el directorio de cuentas. Las asignaciones anteriores siguen visibles.

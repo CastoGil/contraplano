@@ -1,3 +1,6 @@
+import Historial from "./components/Historial"
+import type { Sesion } from "./api"
+import { api } from "./api"
 import { useEffect, useState, type SubmitEvent } from "react";
 import "./App.css";
 import Dashboard from "./components/Dashboard";
@@ -6,7 +9,7 @@ import SelectorRevision from "./components/SelectorRevision";
 import CargarPlano, { type PlanoInfo } from "./components/CargarPlano";
 import { estados, prioridades, type Punto, type Observacion } from "./types/observacion";
 
-function App() {
+function App({sesion}: {sesion: Sesion}) {
   const [revision, setRevision] = useState("");
 
   const RUTA = `/api/revisiones/${revision}/observaciones`;
@@ -86,7 +89,7 @@ function App() {
     setErrorEdicion("");
     setAviso("");
     try {
-      const respuesta = await fetch(`${RUTA}/${seleccion.id}/seguimiento`, {
+      const respuesta = await api(`${RUTA}/${seleccion.id}/seguimiento`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -129,7 +132,7 @@ function App() {
 
     async function cargar() {
       try {
-        const respuesta = await fetch(RUTA, {
+        const respuesta = await api(RUTA, {
           signal: controlador.signal,
           cache: "no-store",
         });
@@ -153,7 +156,7 @@ function App() {
     const controlador = new AbortController();
     async function consultarPlano() {
       try {
-        const respuesta = await fetch(RUTA_PLANO, {
+        const respuesta = await api(RUTA_PLANO, {
           signal: controlador.signal,
           cache: "no-store",
         });
@@ -205,7 +208,7 @@ function App() {
         partes.append("foto", foto);
         cuerpo = partes;
       }
-      const respuesta = await fetch(RUTA, {
+      const respuesta = await api(RUTA, {
         method: "POST",
         headers: foto ? undefined : { "Content-Type": "application/json" },
         body: cuerpo,
@@ -249,6 +252,7 @@ function App() {
         </div>
       </header>
       <SelectorRevision
+        arquitecta={sesion.arquitecta}
         revision={revision}
         onCambiar={cambiarRevision}
         deshabilitado={guardando || subiendoPlano}
@@ -304,7 +308,7 @@ function App() {
             <p role="alert">No se pudo recuperar el plano. Recargá la página.</p>
           )}
           {cargaPlano === "sin-plano" && carga === "lista" && observaciones.length === 0 && (
-            <CargarPlano
+            sesion.arquitecta ? <CargarPlano
               key={revision}
               revision={revision}
               deshabilitado={guardando}
@@ -313,7 +317,7 @@ function App() {
                 setPlano(nuevoPlano);
                 setCargaPlano("lista");
               }}
-            />
+            /> : <p>La arquitecta puede cargar el plano de esta revisión.</p>
           )}
           {planoDisponible && (
             <VisorPlano
@@ -403,7 +407,8 @@ function App() {
                   alt={`Foto de obra de la observación ${seleccion.id}`}
                 />
               )}
-              <form
+              <p>Autoría · {seleccion.autor || 'Autor sin registrar'}</p>
+              {sesion.arquitecta ? <form
                 key={`${seleccion.id}-${seleccion.version}`}
                 onSubmit={actualizar}
               >
@@ -437,21 +442,21 @@ function App() {
                     ))}
                   </select>
                 </div>
-                <label>
-                  Responsable
-                  <input
-                    name="responsable"
-                    maxLength={80}
-                    placeholder="Sin asignar"
-                    defaultValue={seleccion.responsable ?? ""}
-                    disabled={guardando}
-                  />
-                </label>
+                <div>
+                  <label htmlFor="asignado">Responsable</label>
+                  <select id="asignado" name="responsable" defaultValue={seleccion.responsable ?? ""} disabled={guardando}>
+                    <option value="">Sin asignar</option>
+                    {seleccion.responsable && !sesion.equipo.includes(seleccion.responsable) &&
+                      <option>{seleccion.responsable}</option>}
+                    {sesion.equipo.map(u => <option key={u}>{u}</option>)}
+                  </select>
+                </div>
                 <button className="guardar" disabled={guardando}>
                   {guardando ? "Guardando…" : "Guardar cambios"}
                 </button>
                 {errorEdicion && <p role="alert">{errorEdicion}</p>}
-              </form>
+              </form> : <p>{estados[seleccion.estado]} · {prioridades[seleccion.prioridad]} · {seleccion.responsable || "Sin asignar"}</p>}
+              <Historial key={seleccion.id} ruta={`${RUTA}/${seleccion.id}`} version={seleccion.version} />
               <button
                 className="secundario"
                 disabled={guardando}

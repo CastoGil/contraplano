@@ -1,3 +1,4 @@
+import { api } from "../api"
 
 import { useEffect, useEffectEvent, useState, type SubmitEvent } from 'react'
 
@@ -9,6 +10,7 @@ export type RevisionPlano = {
 }
 
 type Props = {
+  arquitecta: boolean
   revision: string
   onCambiar: (codigo: string) => void
   deshabilitado?: boolean
@@ -17,6 +19,7 @@ type Props = {
 export default function SelectorRevision({
   revision,
   onCambiar,
+  arquitecta,
   deshabilitado = false,
 }: Props) {
   const [revisiones, setRevisiones] =
@@ -42,7 +45,7 @@ export default function SelectorRevision({
     setEnviando(true)
     setErrorAlta('')
     try {
-      const respuesta = await fetch('/api/revisiones', {
+      const respuesta = await api('/api/revisiones', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(campos)),
@@ -66,7 +69,7 @@ export default function SelectorRevision({
 
     async function cargarRevisiones() {
       try {
-        const respuesta = await fetch('/api/revisiones', {
+        const respuesta = await api('/api/revisiones', {
           signal: controlador.signal,
         })
 
@@ -103,6 +106,10 @@ export default function SelectorRevision({
     item => item.codigo === revision
   )
 
+  const obras = [...new Set(revisiones.map(r => r.obra))].sort()
+  const deObra = revisiones.filter(r => r.obra === seleccionada?.obra)
+  const planos = [...new Set(deObra.map(r => r.nombre))].sort()
+  const dePlano = deObra.filter(r => r.nombre === seleccionada?.nombre)
   return (
     <section className="selector-revision">
       <div>
@@ -118,6 +125,12 @@ export default function SelectorRevision({
       </div>
 
       <div className="revision-control">
+        <label>Obra activa<select value={seleccionada?.obra ?? ''} disabled={deshabilitado || enviando || !obras.length}
+          onChange={e=>{const r=revisiones.find(r=>r.obra === e.target.value); if(r) onCambiar(r.codigo)}}>
+          {obras.map(obra=><option key={obra}>{obra}</option>)}</select></label>
+        <label>Plano activo<select value={seleccionada?.nombre ?? ''} disabled={deshabilitado || enviando || !planos.length}
+          onChange={e=>{const r=deObra.find(r=>r.nombre === e.target.value); if(r) onCambiar(r.codigo)}}>
+          {planos.map(plano=><option key={plano}>{plano}</option>)}</select></label>
         <label htmlFor="revision-activa">
           Revisión activa
         </label>
@@ -145,7 +158,7 @@ export default function SelectorRevision({
             </option>
           )}
 
-          {revisiones.map(item => (
+          {dePlano.map(item => (
             <option
               key={item.codigo}
               value={item.codigo}
@@ -155,10 +168,10 @@ export default function SelectorRevision({
           ))}
         </select>
 
-        <button type="button" disabled={cargando || !!error || enviando || deshabilitado}
+        {arquitecta && <button type="button" disabled={cargando || !!error || enviando || deshabilitado}
           aria-expanded={creando} onClick={() => { setCreando(!creando); setErrorAlta('') }}>
           {creando ? 'Cancelar alta' : 'Nueva revisión'}
-        </button>
+        </button>}
         {creando && (
           <form onSubmit={crear}>
             <label>Código<input name="codigo" required maxLength={40} pattern="[A-Z0-9\x2D]+" placeholder="PB-01-R3" /></label>

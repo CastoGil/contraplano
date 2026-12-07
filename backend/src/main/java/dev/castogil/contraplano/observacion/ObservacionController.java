@@ -20,12 +20,17 @@ public class ObservacionController {
     private final ObservacionRepository repositorio;
     private final RevisionPlanoRepository revisiones;
 
+    private final Eventos eventos;
+    private final dev.castogil.contraplano.equipo.Cuentas cuentas;
+
     public ObservacionController(
             ObservacionRepository repositorio,
-            RevisionPlanoRepository revisiones
+            RevisionPlanoRepository revisiones, Eventos eventos, dev.castogil.contraplano.equipo.Cuentas cuentas
     ) {
         this.repositorio = repositorio;
         this.revisiones = revisiones;
+        this.eventos = eventos;
+        this.cuentas = cuentas;
     }
 
     private void validarRevision(String revision) {
@@ -51,14 +56,14 @@ public class ObservacionController {
     @ResponseStatus(HttpStatus.CREATED)
     public Observacion crear(
             @PathVariable String revision,
-            @Valid @RequestBody CrearObservacion datos
+            @Valid @RequestBody CrearObservacion datos, java.security.Principal usuario
     ) {
        bloquearRevision(revision);
 
         Observacion observacion =
                 new Observacion(revision, datos);
 
-        return repositorio.save(observacion);
+        return registrar(observacion, usuario.getName());
     }
     @Transactional
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -66,7 +71,7 @@ public class ObservacionController {
     public Observacion crearConFoto(
             @PathVariable String revision,
             @Valid @RequestPart("datos") CrearObservacion datos,
-            @RequestPart("foto") MultipartFile archivo
+            @RequestPart("foto") MultipartFile archivo, java.security.Principal usuario
     ) {
         bloquearRevision(revision);
 
@@ -75,7 +80,7 @@ public class ObservacionController {
 
         observacion.adjuntar(FotoJpeg.leer(archivo));
 
-        return repositorio.save(observacion);
+        return registrar(observacion, usuario.getName());
     }
 
     @Transactional
@@ -83,7 +88,7 @@ public class ObservacionController {
     public Observacion actualizar(
             @PathVariable String revision,
             @PathVariable Long id,
-            @Valid @RequestBody Seguimiento datos
+            @Valid @RequestBody Seguimiento datos, java.security.Principal usuario
     ) {
         validarRevision(revision);
 
@@ -101,9 +106,48 @@ public class ObservacionController {
             );
         }
 
+        String anterior = seguimiento(observacion);
+        String persona = datos.responsable() == null ? "" : datos.responsable().strip();
+        if (!persona.isEmpty() && !persona.equals(observacion.getResponsable()) && !cuentas.existsById(persona))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Elegí un integrante del equipo");
         observacion.actualizar(datos);
+        String nuevo = seguimiento(observacion);
+        if (!anterior.equals(nuevo)) eventos.save(new Evento(id, usuario.getName(), "SEGUIMIENTO", anterior + " → " + nuevo));
 
         return repositorio.saveAndFlush(observacion);
+    }
+
+    private Observacion registrar(Observacion observacion, String autor) {
+        observacion.creadoPor(autor);
+        Observacion guardada = repositorio.save(observacion);
+        eventos.save(new Evento(guardada.getId(), autor, "ALTA", "Registró la observación"));
+        return guardada;
+    }
+
+    private String seguimiento(Observacion o) {
+        return o.getEstado() + " · " + o.getPrioridad() + " · " +
+                (o.getResponsable() == null ? "Sin asignar" : o.getResponsable());
+    }
+
+    private void verificarObservacion(String revision, Long id) {
+        if (!repositorio.existsByIdAndRevision(id, revision)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    public record Comentario(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=1000) String texto) {}
+
+    @GetMapping("/{id}/historial")
+    public List<Evento> historial(@PathVariable String revision, @PathVariable Long id) {
+        verificarObservacion(revision, id);
+        return eventos.findByObservacionIdOrderByIdAsc(id);
+    }
+
+    @Transactional
+    @PostMapping("/{id}/comentarios")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Evento comentar(@PathVariable String revision, @PathVariable Long id,
+                           @Valid @RequestBody Comentario comentario, java.security.Principal usuario) {
+        verificarObservacion(revision, id);
+        return eventos.save(new Evento(id, usuario.getName(), "COMENTARIO", comentario.texto().strip()));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
