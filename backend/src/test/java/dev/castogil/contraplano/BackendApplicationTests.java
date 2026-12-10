@@ -197,6 +197,28 @@ void prepararRevision() {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void editaYRetiraUnaMarcaSinPermitirCambiosAjenosODesactualizados() throws Exception {
+        var autor = user("Autor").roles("ENCARGADO");
+        var colega = user("Colega").roles("ENCARGADO");
+        var alta = api.perform(post(RUTA).with(autor).contentType("application/json").content(DATOS))
+                .andExpect(status().isCreated()).andReturn();
+        var id = json.readTree(alta.getResponse().getContentAsByteArray()).get("id").asLong();
+        String ruta = RUTA + "/" + id;
+        String cambios = """
+                {"x":0.2,"y":0.7,"descripcion":"Corregir abertura"}
+                """;
+        api.perform(put(ruta).param("version","0").with(colega).contentType("application/json").content(cambios))
+                .andExpect(status().isForbidden());
+        api.perform(put(ruta).param("version","0").with(autor).contentType("application/json").content(cambios))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.x").value(0.2))
+                .andExpect(jsonPath("$.descripcion").value("Corregir abertura"));
+        api.perform(delete(ruta).param("version","0").with(autor)).andExpect(status().isConflict());
+        api.perform(delete(ruta).param("version","1").with(autor)).andExpect(status().isNoContent());
+        api.perform(get(RUTA)).andExpect(jsonPath("$[?(@.id == " + id + ")]").isEmpty());
+        api.perform(get(ruta + "/historial")).andExpect(status().isNotFound());
+    }
+
     private MockMultipartFile datos() {
         return new MockMultipartFile("datos", "", "application/json", DATOS.getBytes(StandardCharsets.UTF_8));
     }

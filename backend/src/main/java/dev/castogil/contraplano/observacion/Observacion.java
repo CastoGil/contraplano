@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
+@org.hibernate.annotations.SQLRestriction("eliminada = false")
 @Table(name = "observaciones")
 public class Observacion {
 
@@ -41,6 +42,11 @@ public class Observacion {
 
     @Column(length = 80)
     private String responsable;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean eliminada;
+
+    void eliminar() { eliminada = true; }
 
     @Version
     @Column(nullable = false, columnDefinition = "BIGINT DEFAULT 0")
@@ -89,6 +95,10 @@ public class Observacion {
 
     public Observacion(String revision, CrearObservacion datos) {
         this.revision = revision;
+        editar(datos);
+    }
+
+    void editar(CrearObservacion datos) {
         this.x = datos.x();
         this.y = datos.y();
         this.descripcion = datos.descripcion().strip();

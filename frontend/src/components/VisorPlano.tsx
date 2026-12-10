@@ -4,6 +4,7 @@ import type { Observacion, Punto } from "../types/observacion";
 import "./VisorPlano.css";
 
 type VisorPlanoProps = {
+  editando: boolean;
   imagenUrl: string;
   nombrePlano: string;
   observaciones: Observacion[];
@@ -21,6 +22,7 @@ export default function VisorPlano({
   guardando,
   onSeleccionarPunto,
   onAbrirObservacion,
+  editando,
   imagenUrl,
   nombrePlano,
 }: VisorPlanoProps) {
@@ -230,6 +232,7 @@ export default function VisorPlano({
       <p id="ayuda-visor">
         {modo === "navegar"
           ? "Arrastrá el plano para desplazarte."
+          : editando ? "Seleccioná la nueva ubicación de la marca y guardá la observación."
           : "Seleccioná un punto libre para registrar una observación."}
       </p>
     </section>

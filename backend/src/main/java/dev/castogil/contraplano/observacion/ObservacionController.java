@@ -117,6 +117,37 @@ public class ObservacionController {
         return repositorio.saveAndFlush(observacion);
     }
 
+    private Observacion paraEdicion(String revision, Long id, long version,
+                                    org.springframework.security.core.Authentication usuario) {
+        Observacion observacion = repositorio.findById(id).filter(o -> revision.equals(o.getRevision()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        boolean arquitecta = usuario.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ARQUITECTA"));
+        if (!arquitecta && !usuario.getName().equals(observacion.getAutor()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (version != observacion.getVersion()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return observacion;
+    }
+
+    @Transactional
+    @PutMapping("/{id}")
+    public Observacion editar(@PathVariable String revision, @PathVariable Long id, @RequestParam long version,
+            @Valid @RequestBody CrearObservacion datos, org.springframework.security.core.Authentication usuario) {
+        Observacion observacion = paraEdicion(revision, id, version, usuario);
+        observacion.editar(datos);
+        eventos.save(new Evento(id, usuario.getName(), "EDICION", "Editó los datos de la marca"));
+        return repositorio.saveAndFlush(observacion);
+    }
+
+    @Transactional
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable String revision, @PathVariable Long id, @RequestParam long version,
+            org.springframework.security.core.Authentication usuario) {
+        paraEdicion(revision, id, version, usuario).eliminar();
+        eventos.save(new Evento(id, usuario.getName(), "BAJA", "Eliminó la observación del plano"));
+        repositorio.flush();
+    }
+
     private Observacion registrar(Observacion observacion, String autor) {
         observacion.creadoPor(autor);
         Observacion guardada = repositorio.save(observacion);

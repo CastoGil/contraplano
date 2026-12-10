@@ -39,6 +39,9 @@ function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
   const [filtroPrioridad, setFiltroPrioridad] = useState("");
   const [aviso, setAviso] = useState("");
   const [errorEdicion, setErrorEdicion] = useState("");
+  const [edicion, setEdicion] = useState<(Punto & {descripcion: string; id: number}) | null>(null);
+  const borrador = edicion?.id === seleccion?.id && seleccion ? edicion : null;
+  const puedeEditar = seleccion && (sesion.arquitecta || seleccion.autor === sesion.usuario);
   const visibles = observaciones.filter(
     (o) =>
       (!filtroEstado || o.estado === filtroEstado) &&
@@ -77,9 +80,42 @@ function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
   }
 
   function abrir(observacion: Observacion) {
+    setEdicion(null);
     setSeleccion(observacion);
     setErrorEdicion("");
     setAviso("");
+  }
+
+  async function modificarMarca(eliminar: boolean) {
+    if (!seleccion || !puedeEditar || guardando) return;
+    if (eliminar && !window.confirm(`¿Eliminar la observación ${seleccion.id} de esta revisión? Dejará de aparecer en el plano y en el listado.`)) return;
+    if (!eliminar && !borrador?.descripcion.trim()) return;
+    setGuardando(true);
+    setErrorEdicion("");
+    setAviso("");
+    try {
+      const respuesta = await api(`${RUTA}/${seleccion.id}?version=${seleccion.version}`, eliminar
+        ? { method: "DELETE" }
+        : { method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ descripcion: borrador!.descripcion.trim(), x: borrador!.x, y: borrador!.y }) });
+      if (respuesta.status === 409 || respuesta.status === 404)
+        throw new Error("La marca cambió o fue eliminada. Recargá la página para actualizar el visor.");
+      if (!respuesta.ok) throw new Error("No se pudo guardar el cambio. Revisá tu acceso y reintentá.");
+      if (eliminar) {
+        setObservaciones(previas => previas.filter(o => o.id !== seleccion.id));
+        setSeleccion(null);
+        setEdicion(null);
+        setPunto(null);
+        setAviso("Observación eliminada.");
+      } else {
+        const nueva: Observacion = await respuesta.json();
+        setObservaciones(previas => previas.map(o => o.id === nueva.id ? nueva : o));
+        abrir(nueva);
+        setAviso("Observación actualizada.");
+      }
+    } catch (e) {
+      setErrorEdicion(e instanceof Error ? e.message : "No se pudo guardar el cambio.");
+    } finally { setGuardando(false); }
   }
 
   async function actualizar(evento: SubmitEvent<HTMLFormElement>) {
@@ -321,13 +357,15 @@ function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
           {planoDisponible && (
             <VisorPlano
               key={revision}
+              editando={!!borrador}
               imagenUrl={plano ? `${RUTA_PLANO}/contenido` : "/planta-baja.svg"}
               nombrePlano={plano?.nombreArchivo ?? "Planta baja - Plano de práctica"}
-              observaciones={visibles}
+              observaciones={borrador ? visibles.map(o => o.id === borrador.id ? {...o, x: borrador.x, y: borrador.y} : o) : visibles}
               punto={punto}
               seleccion={seleccion}
               guardando={guardando || subiendoPlano || carga !== "lista"}
               onSeleccionarPunto={(nuevoPunto) => {
+                if (borrador) { setEdicion({...borrador, ...nuevoPunto}); return; }
                 setSeleccion(null);
                 setAviso("");
                 setPunto(nuevoPunto);
@@ -395,7 +433,25 @@ function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
             <article className="detalle">
               <p className="referencia">{seleccion.revision}</p>
               <h2>Observación {seleccion.id}</h2>
-              <p>{seleccion.descripcion}</p>
+              {borrador ? <form onSubmit={e => { e.preventDefault(); void modificarMarca(false); }}>
+                <label htmlFor="editar-descripcion">Descripción</label>
+                <textarea id="editar-descripcion" required maxLength={300} value={borrador.descripcion}
+                  disabled={guardando} onChange={e => setEdicion({...borrador, descripcion:e.target.value})} />
+                <fieldset disabled={guardando}><legend>Ubicación de la marca</legend>
+                  <p>Elegí un punto en el plano en modo Observación o ajustá los porcentajes.</p>
+                  {(["x","y"] as const).map(eje => <label key={eje}>
+                    {eje === "x" ? "Horizontal" : "Vertical"} · {Math.round(borrador[eje]*100)} %
+                    <input type="range" min="0" max="100" value={Math.round(borrador[eje]*100)}
+                      onChange={e => setEdicion({...borrador, [eje]:Number(e.target.value)/100})}/>
+                  </label>)}
+                </fieldset>
+                <button className="guardar" disabled={guardando || !borrador.descripcion.trim()}>Guardar observación</button>
+                <button type="button" disabled={guardando} onClick={() => {setEdicion(null); setErrorEdicion("");}}>Cancelar edición</button>
+              </form> : <><p>{seleccion.descripcion}</p>
+              {puedeEditar && <div className="acciones-cuenta">
+                <button disabled={guardando} onClick={() => {setErrorEdicion(""); setEdicion({id:seleccion.id, x:seleccion.x, y:seleccion.y, descripcion:seleccion.descripcion});}}>Editar observación</button>
+                <button disabled={guardando} onClick={() => void modificarMarca(true)}>Eliminar observación</button>
+              </div>}
               <small>
                 Horizontal {Math.round(seleccion.x * 100)} % · Vertical{" "}
                 {Math.round(seleccion.y * 100)} %
@@ -453,8 +509,9 @@ function App({sesion, planos}: {sesion: Sesion; planos: boolean}) {
                 <button className="guardar" disabled={guardando}>
                   {guardando ? "Guardando…" : "Guardar cambios"}
                 </button>
-                {errorEdicion && <p role="alert">{errorEdicion}</p>}
               </form> : <p>{estados[seleccion.estado]} · {prioridades[seleccion.prioridad]} · {seleccion.responsable || "Sin asignar"}</p>}
+              </>}
+              {errorEdicion && <p role="alert">{errorEdicion}</p>}
               <Historial key={seleccion.id} ruta={`${RUTA}/${seleccion.id}`} version={seleccion.version} />
               <button
                 className="secundario"
