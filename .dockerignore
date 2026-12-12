@@ -1,0 +1,6 @@
+.git
+.env*
+**/target
+**/dist
+**/node_modules
+**/.vscode

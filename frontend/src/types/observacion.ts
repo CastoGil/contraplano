@@ -20,6 +20,7 @@ export type Estado = keyof typeof estados
 export type Prioridad = keyof typeof prioridades
 
 export type Observacion = Punto & {
+  autor: string | null
   estado: Estado
   prioridad: Prioridad
   responsable: string | null

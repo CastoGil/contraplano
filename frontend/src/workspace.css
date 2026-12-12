@@ -1,0 +1,55 @@
+:root {font-family:Inter,"Segoe UI",sans-serif;color:#182f33;background:#f5f6f3}
+[hidden] {display:none!important}
+.shell {display:grid;grid-template-columns:218px minmax(0,1fr);min-height:100vh}
+.navegacion,.portada {background:#163d3e;color:#fff}
+.navegacion {position:sticky;top:0;height:100dvh;padding:32px 20px;display:flex;flex-direction:column;gap:54px}
+.marca-link {color:inherit;text-decoration:none}
+.marca-app {display:inline-flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.8px;font-weight:700}
+.marca-app i {width:24px;height:24px;border:2px solid #ccde9a;position:relative}
+.marca-app i::after {content:"";position:absolute;inset:5px -5px -5px 5px;border:2px solid #ccde9a}
+.navegacion nav {display:grid;gap:6px}
+.navegacion nav a,.cuenta button {text-decoration:none;color:#e0eeea;border-radius:6px;padding:10px 14px;font:inherit;font-size:15px}
+.navegacion nav a:hover,.cuenta button:hover {background:#295351}
+.navegacion nav a[aria-current] {background:#dbe9b6;color:#173c38;font-weight:650}
+.cuenta {margin-top:auto;border-top:1px solid #486565;padding-top:18px;overflow-wrap:anywhere}
+.cuenta small {color:#c2d2cc}
+.cuenta button {padding:7px 0;background:transparent;border:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.contenido {min-width:0}
+.contenido main {max-width:1400px;padding:clamp(24px,4vw,60px)}
+.cabecera {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:28px;padding-bottom:22px;border-color:#d5ddd6}
+.cabecera h1,.form-acceso h1 {font-size:clamp(34px,3.8vw,54px);line-height:1.05;letter-spacing:-.055em;margin-bottom:8px}
+.cabecera p,.form-acceso>p {margin:0;color:#506561}
+.cabecera:has(>h1) {display:block}
+.selector-revision {background:#194143;color:#fff;padding:clamp(20px,3vw,38px);gap:28px;border:0;border-radius:14px}
+.selector-revision h3 {font-size:clamp(25px,3vw,39px);letter-spacing:-.045em}
+.selector-revision .revision-control {max-width:380px}
+.abrir-visor,.enlace-vista,.revision-control button {display:inline-flex;align-items:center;justify-content:center;gap:16px;text-decoration:none;border:0;border-radius:6px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer}
+.abrir-visor {margin-top:20px;background:#dbe9b6;color:#193b35}
+.enlace-vista,.revision-control button {background:#eaf0e9;color:#204843}
+.dashboard,.gestion-equipo,.directorio {background:white;border:1px solid #d5ddd7;border-radius:12px;color:#193638}
+.dashboard-encabezado p,.indicador span,.dashboard-progreso small {color:#506561}
+.indicador {background:#f8faf7;border:1px solid #dce4dc;border-top:3px solid #759e9c}
+.dashboard-progreso {background:#f4f7f3}
+.progreso-barra {background:#d8e2d9}
+.progreso-relleno {background:#397558}
+.progreso-encabezado strong {color:#346449}
+.equipo-grid {display:grid;grid-template-columns:minmax(180px,.75fr) minmax(300px,1.25fr);gap:20px;align-items:start}
+.gestion-equipo,.directorio {margin:0;max-width:none;padding:clamp(18px,2.5vw,32px)}
+.directorio ul {list-style:none;padding:0;margin:16px 0 0}
+.directorio h2 small,.directorio li small {display:inline;font-size:13px}
+.directorio li {display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #e3e8e2;overflow-wrap:anywhere}
+.directorio li span {display:grid;place-items:center;flex:none;background:#e6eee1;width:32px;height:32px;border-radius:50%;color:#365949}
+.entrada {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none;min-height:100dvh;padding:0;background:#fafbf8}
+.portada {position:relative;overflow:hidden;padding:clamp(24px,5vw,70px);display:flex;flex-direction:column;justify-content:space-between;background-color:#173d3e;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:36px 36px}
+.dibujo {position:absolute;inset:18% -8%;background:url('/planta-baja.svg') center/contain no-repeat;filter:invert(1) grayscale(1);mix-blend-mode:screen;opacity:.72;transform:rotate(-12deg)}
+.form-acceso {align-self:center;width:min(100%,480px);padding:36px;margin:auto}
+.form-acceso form {margin:32px 0 0;gap:18px}
+.form-acceso label,.gestion-equipo label {display:block;font-size:14px;font-weight:600}
+.form-acceso input,.gestion-equipo :is(input,select) {display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #adbbb2;border-radius:6px;background:white;color:inherit;font:inherit}
+a:focus-visible,button:focus-visible,select:focus-visible {outline:3px solid #6294bd;outline-offset:3px}
+@media(max-width:900px){.shell{grid-template-columns:165px minmax(0,1fr)}.navegacion{padding:24px 14px}.equipo-grid,.espacio-trabajo{grid-template-columns:minmax(0,1fr)}.dashboard-grid{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}}
+@media(max-width:680px){.shell,.entrada{display:block}.navegacion{height:auto;position:static;display:grid;grid-template-columns:1fr auto;gap:14px;padding:16px}.navegacion nav{grid-row:2;grid-column:1/-1;display:flex;gap:4px}.cuenta{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;font-size:13px}.cuenta small{display:none}.cuenta button{font-size:13px}.contenido main{padding:22px 16px}.portada{min-height:150px}.dibujo{inset:-25% -8% -35% 42%}.form-acceso{padding:34px 22px}.selector-revision .revision-control{max-width:none}.cabecera{margin-bottom:20px}}
+.directorio .fila-integrante {flex-wrap:wrap;justify-content:space-between}
+.directorio .identificacion {display:block;color:#506561}
+.acciones-cuenta {display:flex;gap:6px}
+.acciones-cuenta button {background:#f4f7f2;border:1px solid #c4d1c7;border-radius:5px;color:#244540;cursor:pointer;padding:5px 9px}
